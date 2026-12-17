@@ -31,6 +31,7 @@ jobs:
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           DISCORD_WEBHOOK_OLEG: ${{ secrets.DISCORD_WEBHOOK_OLEG }}
+          TEST_DISCORD: ${{ github.event.inputs.test_discord || 'false' }}
         run: node scripts/run-pipeline.js
 
       - name: Commit updated tracking state

@@ -150,6 +150,25 @@ async function run() {
         }
       }
     }
+
+    console.log(`Done scanning for ${user.userId}. Total tracked jobs: ${seenJobs[user.userId].length}`);
+
+    if (process.env.TEST_DISCORD === 'true') {
+      await sendDiscordAlert(
+        user,
+        {
+          ats: 'test',
+          company: 'Test Corp',
+          title: 'Senior Software & Security Engineer',
+          url: 'https://github.com'
+        },
+        {
+          score: 95,
+          reason: 'Test alert confirming your Discord webhook is connected.'
+        }
+      );
+    }
+
   }
 
   fs.mkdirSync(path.dirname(SEEN_FILE), { recursive: true });
