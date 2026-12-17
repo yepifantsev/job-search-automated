@@ -5,6 +5,17 @@ on:
     # Runs at minute 15 past every hour from 11:00 to 19:00 UTC (6 AM - 2 PM EST), Mon-Fri
     - cron: '15 11-19 * * 1-5'
   workflow_dispatch: # Allows manual trigger from GitHub UI for testing
+    inputs:
+      test_discord:
+        description: 'Send a test match alert to Discord'
+        required: false
+        type: boolean
+        default: false
+      seed_only:
+        description: 'Record current jobs as seen without scoring'
+        required: false
+        type: boolean
+        default: false
 
 permissions:
   contents: write # Required to commit seen-jobs.json back to the repo
@@ -30,6 +41,9 @@ jobs:
       - name: Run Job Scanner
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          DISCORD_WEBHOOK_OLEG: ${{ secrets.DISCORD_WEBHOOK_OLEG }}
+          TEST_DISCORD: ${{ github.event.inputs.test_discord || 'false' }}
+          SEED_ONLY: ${{ inputs.seed_only || 'false' }}
         run: node scripts/run-pipeline.js
 
       - name: Commit updated tracking state
