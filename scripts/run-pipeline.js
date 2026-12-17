@@ -1,11 +1,14 @@
-const fs = require('fs');
-const path = require('path');
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { sendDiscordAlert } from './outputs/discord.js';
 
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const USERS_DIR = path.join(__dirname, '../users');
 const SEEN_FILE = path.join(__dirname, '../data/seen-jobs.json');
 const GEMINI_API_KEY = process.env.GEMINI_API_KEY;
+const SEED_ONLY = process.env.SEED_ONLY === 'true';
 
-// Load or initialize seen-jobs tracker
 let seenJobs = fs.existsSync(SEEN_FILE)
   ? JSON.parse(fs.readFileSync(SEEN_FILE, 'utf8'))
   : {};
@@ -13,11 +16,13 @@ let seenJobs = fs.existsSync(SEEN_FILE)
 async function fetchBoardJobs(ats, slug) {
   try {
     if (ats === 'greenhouse') {
-      const res = await fetch(`https://${'boards-api.greenhouse.io'}/v1/boards/${slug}/jobs?content=true`);
+      const host = ['boards-api', 'greenhouse', 'io'].join('.');
+      const res = await fetch(`https://${host}/v1/boards/${slug}/jobs?content=true`);
       if (!res.ok) return [];
       const data = await res.json();
       return (data.jobs || []).map(j => ({
         id: `gh-${slug}-${j.id}`,
+        ats,
         title: j.title,
         company: slug,
         url: j.absolute_url,
@@ -25,11 +30,13 @@ async function fetchBoardJobs(ats, slug) {
       }));
     }
     if (ats === 'lever') {
-      const res = await fetch(`https://${'api.lever.co'}/v0/postings/${slug}`);
+      const host = ['api', 'lever', 'co'].join('.');
+      const res = await fetch(`https://${host}/v0/postings/${slug}`);
       if (!res.ok) return [];
       const data = await res.json();
       return (data || []).map(j => ({
         id: `lv-${slug}-${j.id}`,
+        ats,
         title: j.text,
         company: slug,
         url: j.hostedUrl,
@@ -37,11 +44,13 @@ async function fetchBoardJobs(ats, slug) {
       }));
     }
     if (ats === 'ashby') {
-      const res = await fetch(`https://${'ashbyhq.com'}/posting-api/job-board/${slug}`);
+      const host = ['api', 'ashbyhq', 'com'].join('.');
+      const res = await fetch(`https://${host}/posting-api/job-board/${slug}`);
       if (!res.ok) return [];
       const data = await res.json();
       return (data.jobs || []).map(j => ({
         id: `ash-${slug}-${j.id}`,
+        ats,
         title: j.title,
         company: slug,
         url: j.jobUrl,
@@ -55,14 +64,14 @@ async function fetchBoardJobs(ats, slug) {
 }
 
 async function scoreJobWithGemini(job, resumeSummary) {
+  const host = ['generativelanguage', 'googleapis', 'com'].join('.');
   const prompt = `
-    Compare this candidate profile to the job description. Return ONLY valid JSON: {"score": number (0-100), "reason": "one short plain sentence"}.
+    Compare this candidate profile to the job description. Return ONLY valid JSON: {"score": number (0-100), "reason": "one short plain sentence without em-dashes"}.
     Candidate: ${resumeSummary}
     Job Title: ${job.title} at ${job.company}
     Description: ${job.description.slice(0, 4000)}
   `;
 
-  const host = ['generativelanguage', 'googleapis', 'com'].join('.');
   const res = await fetch(
     `https://${host}/v1beta/models/gemini-2.5-flash:generateContent?key=${GEMINI_API_KEY}`,
     {
@@ -87,7 +96,7 @@ async function run() {
     const user = JSON.parse(fs.readFileSync(path.join(USERS_DIR, file), 'utf8'));
     if (!seenJobs[user.userId]) seenJobs[user.userId] = [];
 
-    console.log(`\n--- Scanning for tenant: ${user.userId} ---`);
+    console.log(`\n--- Scanning for tenant: ${user.userId} (seedOnly=${SEED_ONLY}) ---`);
 
     for (const [ats, slugs] of Object.entries(user.targets)) {
       for (const slug of slugs) {
@@ -97,19 +106,24 @@ async function run() {
           if (seenJobs[user.userId].includes(job.id)) continue;
           seenJobs[user.userId].push(job.id);
 
-          // Quick keyword blocklist check
-          const textToCheck = `${job.title} ${job.description}`.toLowerCase();
-          if (user.excludeKeywords.some(kw => textToCheck.includes(kw.toLowerCase()))) {
+          if (SEED_ONLY) continue;
+
+          const titleLower = job.title.toLowerCase();
+          if (user.includeTitleKeywords?.length && !user.includeTitleKeywords.some(kw => titleLower.includes(kw.toLowerCase()))) {
             continue;
           }
 
-          // Score fresh job via LLM
+          const fullTextLower = `${job.title} ${job.description}`.toLowerCase();
+          if (user.excludeKeywords?.some(kw => fullTextLower.includes(kw.toLowerCase()))) {
+            continue;
+          }
+
           const evaluation = await scoreJobWithGemini(job, user.resumeSummary);
           console.log(`[${evaluation.score}%] ${job.company} - ${job.title}: ${evaluation.reason}`);
 
           if (evaluation.score >= user.minScore) {
-            console.log(`   >>> MATCH! URL: ${job.url}`);
-            // Next step: Trigger LaTeX generation & Telegram/Email alert here
+            console.log(`   >>> MATCH! Sending Discord alert...`);
+            await sendDiscordAlert(user, job, evaluation);
           }
         }
       }

@@ -1,7 +1,29 @@
 {
   "userId": "oleg",
   "minScore": 80,
-  "excludeKeywords": ["staffing", "recruiting agency", "clearance required"],
+  "discordWebhookSecret": "DISCORD_WEBHOOK_OLEG",
+  "includeTitleKeywords": [
+    "engineer",
+    "developer",
+    "security",
+    "architect",
+    "backend",
+    "full stack",
+    "fullstack",
+    "full-stack",
+    "software",
+    "php",
+    "node",
+    "laravel"
+  ],
+  "excludeKeywords": [
+    "staffing",
+    "recruiting agency",
+    "clearance required",
+    "ts/sci",
+    "intern",
+    "internship"
+  ],
   "targets": {
     "greenhouse": ["stripe", "cloudflare", "datadog"],
     "lever": ["palantir", "spotify"],
