@@ -1,0 +1,41 @@
+name: Scan Jobs Pipeline
+
+on:
+  schedule:
+    # Runs at minute 15 past every hour from 11:00 to 19:00 UTC (6 AM - 2 PM EST), Mon-Fri
+    - cron: '15 11-19 * * 1-5'
+  workflow_dispatch: # Allows manual trigger from GitHub UI for testing
+
+permissions:
+  contents: write # Required to commit seen-jobs.json back to the repo
+
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      # Uncomment below when you are ready to compile LaTeX PDFs & scrub metadata
+      # - name: Install TeX Live & ExifTool
+      #   run: |
+      #     sudo apt-get update
+      #     sudo apt-get install -y texlive-latex-base texlive-fonts-recommended texlive-latex-extra libimage-exiftool-perl
+
+      - name: Run Job Scanner
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: node scripts/run-pipeline.js
+
+      - name: Commit updated tracking state
+        run: |
+          git config --local user.email "action@github.com"
+          git config --local user.name "GitHub Action"
+          git add data/seen-jobs.json
+          git diff --quiet && git diff --staged --quiet || git commit -m "chore: update seen jobs"
+          git push
