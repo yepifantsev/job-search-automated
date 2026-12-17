@@ -1,0 +1,11 @@
+{
+  "userId": "oleg",
+  "minScore": 80,
+  "excludeKeywords": ["staffing", "recruiting agency", "clearance required"],
+  "targets": {
+    "greenhouse": ["stripe", "cloudflare", "datadog"],
+    "lever": ["palantir", "spotify"],
+    "ashby": ["openai", "linear", "vercel"]
+  },
+  "resumeSummary": "Senior Software & Security Engineer with 15+ years of experience in PHP, Laravel, JavaScript/TypeScript, Node.js, Vue.js, SQL, AWS, Docker, OAuth 2.0, JWT, and database malware scanning. Built high-volume platforms ($680M+/mo) and an open-source Space & Atmospheric Telemetry SPA using Node.js, Vite, and GitHub Actions."
+}
