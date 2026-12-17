@@ -37,7 +37,7 @@ async function fetchBoardJobs(ats, slug) {
       }));
     }
     if (ats === 'ashby') {
-      const res = await fetch(`https://${'https://ashbyhq.com'}/posting-api/job-board/${slug}`);
+      const res = await fetch(`https://${'ashbyhq.com'}/posting-api/job-board/${slug}`);
       if (!res.ok) return [];
       const data = await res.json();
       return (data.jobs || []).map(j => ({
@@ -62,8 +62,9 @@ async function scoreJobWithGemini(job, resumeSummary) {
     Description: ${job.description.slice(0, 4000)}
   `;
 
+  const host = ['generativelanguage', 'googleapis', 'com'].join('.');
   const res = await fetch(
-    `https://${'https://googleapis.com'}/v1beta/models/gemini-2.5-flash:generateContent?key=${apiKey}`,
+    `https://${host}/v1beta/models/gemini-2.5-flash:generateContent?key=${GEMINI_API_KEY}`,
     {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
