@@ -63,7 +63,13 @@ async function fetchBoardJobs(ats, slug) {
   return [];
 }
 
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
 async function scoreJobWithGemini(job, resumeSummary) {
+  if (!GEMINI_API_KEY) {
+    return { score: 0, reason: 'Missing GEMINI_API_KEY', error: true };
+  }
+
   const host = ['generativelanguage', 'googleapis', 'com'].join('.');
   const prompt = `
     Compare this candidate profile to the job description. Return ONLY valid JSON: {"score": number (0-100), "reason": "one short plain sentence without em-dashes"}.
@@ -85,7 +91,14 @@ async function scoreJobWithGemini(job, resumeSummary) {
   );
 
   const data = await res.json();
-  const text = data.candidates?.[0]?.content?.parts?.[0]?.text || '{"score": 0, "reason": "API error"}';
+
+  if (!res.ok) {
+    const errMsg = data.error?.message || `HTTP ${res.status}`;
+    console.error(`Gemini API error (${res.status}): ${errMsg}`);
+    return { score: 0, reason: errMsg, error: true };
+  }
+
+  const text = data.candidates?.[0]?.content?.parts?.[0]?.text || '{}';
   return JSON.parse(text);
 }
 
@@ -104,21 +117,30 @@ async function run() {
 
         for (const job of jobs) {
           if (seenJobs[user.userId].includes(job.id)) continue;
-          seenJobs[user.userId].push(job.id);
 
-          if (SEED_ONLY) continue;
+          if (SEED_ONLY) {
+            seenJobs[user.userId].push(job.id);
+            continue;
+          }
 
           const titleLower = job.title.toLowerCase();
           if (user.includeTitleKeywords?.length && !user.includeTitleKeywords.some(kw => titleLower.includes(kw.toLowerCase()))) {
+            seenJobs[user.userId].push(job.id);
             continue;
           }
 
           const fullTextLower = `${job.title} ${job.description}`.toLowerCase();
           if (user.excludeKeywords?.some(kw => fullTextLower.includes(kw.toLowerCase()))) {
+            seenJobs[user.userId].push(job.id);
             continue;
           }
 
           const evaluation = await scoreJobWithGemini(job, user.resumeSummary);
+          await sleep(4500); // Stay safely within Gemini free-tier RPM limits
+
+          if (evaluation.error) continue; // Retry on next run instead of marking seen
+
+          seenJobs[user.userId].push(job.id);
           console.log(`[${evaluation.score}%] ${job.company} - ${job.title}: ${evaluation.reason}`);
 
           if (evaluation.score >= user.minScore) {
