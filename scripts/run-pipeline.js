@@ -13,7 +13,7 @@ let seenJobs = fs.existsSync(SEEN_FILE)
 async function fetchBoardJobs(ats, slug) {
   try {
     if (ats === 'greenhouse') {
-      const res = await fetch(`https://greenhouse.io{slug}/jobs?content=true`);
+      const res = await fetch(`https://${'boards-api.greenhouse.io'}/v1/boards/${slug}/jobs?content=true`);
       if (!res.ok) return [];
       const data = await res.json();
       return (data.jobs || []).map(j => ({
@@ -25,7 +25,7 @@ async function fetchBoardJobs(ats, slug) {
       }));
     }
     if (ats === 'lever') {
-      const res = await fetch(`https://lever.co{slug}`);
+      const res = await fetch(`https://${'api.lever.co'}/v0/postings/${slug}`);
       if (!res.ok) return [];
       const data = await res.json();
       return (data || []).map(j => ({
@@ -37,7 +37,7 @@ async function fetchBoardJobs(ats, slug) {
       }));
     }
     if (ats === 'ashby') {
-      const res = await fetch(`https://ashbyhq.com{slug}`);
+      const res = await fetch(`https://${'https://ashbyhq.com'}/posting-api/job-board/${slug}`);
       if (!res.ok) return [];
       const data = await res.json();
       return (data.jobs || []).map(j => ({
@@ -63,7 +63,7 @@ async function scoreJobWithGemini(job, resumeSummary) {
   `;
 
   const res = await fetch(
-    `https://googleapis.com{GEMINI_API_KEY}`,
+    `https://${'https://googleapis.com'}/v1beta/models/gemini-2.5-flash:generateContent?key=${apiKey}`,
     {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
