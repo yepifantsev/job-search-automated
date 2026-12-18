@@ -1,0 +1,153 @@
+\documentclass[letterpaper,11pt]{article}
+
+\usepackage{latexsym}
+\usepackage[empty]{fullpage}
+\usepackage{titlesec}
+\usepackage{marvosym}
+\usepackage[usenames,dvipsnames]{color}
+\usepackage{verbatim}
+\usepackage{enumitem}
+\usepackage[hidelinks]{hyperref}
+\usepackage{fancyhdr}
+\usepackage[english]{babel}
+\usepackage{tabularx}
+\input{glyphtounicode}
+
+\pagestyle{fancy}
+\fancyhf{}
+\fancyfoot{}
+\renewcommand{\headrulewidth}{0pt}
+\renewcommand{\footrulewidth}{0pt}
+
+% 0.5-inch margins per layout target
+\addtolength{\oddsidemargin}{-0.5in}
+\addtolength{\evensidemargin}{-0.5in}
+\addtolength{\textwidth}{1in}
+\addtolength{\topmargin}{-0.5in}
+\addtolength{\textheight}{1.0in}
+
+\urlstyle{same}
+\raggedbottom
+\raggedright
+\setlength{\tabcolsep}{0in}
+
+% Section formatting
+\titleformat{\section}{
+  \vspace{-6pt}\scshape\raggedright\large
+}{}{0em}{}[\color{black}\titlerule \vspace{-5pt}]
+
+\pdfgentounicode=1
+
+% Custom commands (Jake's Resume style)
+\newcommand{\resumeItem}[1]{
+  \item\small{
+    {#1 \vspace{-2pt}}
+  }
+}
+
+\newcommand{\resumeSubheading}[4]{
+  \vspace{-2pt}\item
+    \begin{tabular*}{0.97\textwidth}[t]{l@{\extracolsep{\fill}}r}
+      \textbf{#1} & #2 \\
+      \textit{\small#3} & \textit{\small #4} \\
+    \end{tabular*}\vspace{-7pt}
+}
+
+\newcommand{\resumeProjectHeading}[2]{
+    \item
+    \begin{tabular*}{0.97\textwidth}{l@{\extracolsep{\fill}}r}
+      \small#1 & #2 \\
+    \end{tabular*}\vspace{-7pt}
+}
+
+\renewcommand\labelitemii{$\vcenter{\hbox{\tiny$\bullet$}}$}
+
+\newcommand{\resumeSubHeadingListStart}{\begin{itemize}[leftmargin=0.15in, label={}]}
+\newcommand{\resumeSubHeadingListEnd}{\end{itemize}}
+\newcommand{\resumeItemListStart}{\begin{itemize}}
+\newcommand{\resumeItemListEnd}{\end{itemize}\vspace{-5pt}}
+
+\begin{document}
+
+%----------HEADING----------
+\begin{center}
+    \textbf{\Huge \scshape Oleg Yepifantsev} \\ \vspace{2pt}
+    \small Jacksonville, FL $|$ (718) 795-8300 $|$
+    \href{mailto:yepole@gmail.com}{\underline{yepole@gmail.com}} $|$
+    \href{https://linkedin.com/in/oleg-y}{\underline{linkedin.com/in/oleg-y}} $|$
+    \href{https://github.com/yepifantsev}{\underline{github.com/yepifantsev}}
+\end{center}
+
+%----------SUMMARY----------
+\section{Summary}
+\small{%%TAILORED_SUMMARY%%}
+
+%----------TECHNICAL SKILLS----------
+\section{Technical Skills}
+ \begin{itemize}[leftmargin=0.15in, label={}]
+    \small{\item{
+     \textbf{Languages}{: TypeScript, JavaScript, Node.js, PHP, Java, C++} \\
+     \textbf{Frameworks \& Libraries}{: Vue.js (Vue 3), Laravel, RESTful APIs, System Design, MVC Architecture} \\
+     \textbf{Security \& Identity}{: OAuth 2.0, OIDC, JWT, Multi-Factor Authentication (TOTP/SMS), Malware \& Vulnerability Remediation} \\
+     \textbf{Cloud, DevOps \& Databases}{: AWS, Linux/Unix, Docker, GitHub Actions, CI/CD Pipelines, MySQL, PostgreSQL}
+    }}
+ \end{itemize}
+
+%----------EXPERIENCE----------
+\section{Experience}
+  \resumeSubHeadingListStart
+
+    \resumeSubheading
+      {Senior Security \& Software Engineer (Promoted from Security Engineer)}{Sep 2017 -- Oct 2026}
+      {SiteLock}{Jacksonville, FL (Hybrid / Remote)}
+      \resumeItemListStart
+        \resumeItem{Architected enterprise Identity and Access Management (IAM) with the backend team using \textbf{OAuth 2.0}, \textbf{OIDC}, short-lived \textbf{JWT} authorization middleware, and \textbf{MFA} tools (TOTP, SMS, and email recovery).}
+        \resumeItem{Engineered remote \textbf{PHP} deployables communicating with private APIs to inspect and clean database spam and malware, cutting execution runtime from 15 seconds to 3 seconds and expanding scanner coverage beyond WordPress to arbitrary databases.}
+        \resumeItem{Modernized legacy client-facing applications from PHP 7.x to \textbf{PHP 8.0} and \textbf{Laravel}, resolving product security vulnerabilities reported by QA, external penetration testers, and enterprise clients.}
+        \resumeItem{Optimized \textbf{MySQL} queries and stored procedures across tables exceeding 1M+ records and reduced unit test suite runtime from 30+ minutes to 20 seconds through targeted service mocking.}
+      \resumeItemListEnd
+
+    \resumeSubheading
+      {Senior Web Developer}{Jan 2015 -- Sep 2017}
+      {IPRO (Contracted for New York State Department of Health)}{Lake Success, NY}
+      \resumeItemListStart
+        \resumeItem{Engineered the \textbf{HIPAA}-compliant Panel Data system for the NYS Department of Health, handling secure transfer, validation, and storage for 5M patient \textbf{PHI} records while cutting processing times by 80\%--90\%.}
+        \resumeItem{Modernized legacy architecture by upgrading \textbf{CakePHP} (1.x to 3.x), migrating version control from \textbf{SVN} to \textbf{Git}, and building \textbf{JavaScript} mapping and search features for the WNTB analytics portal.}
+      \resumeItemListEnd
+
+    \resumeSubheading
+      {Web Developer (Promoted from Junior Developer)}{Feb 2012 -- Jan 2015}
+      {IRIS CRM}{New York, NY}
+      \resumeItemListStart
+        \resumeItem{Architected TurboApp, a \textbf{PCI-DSS} compliant merchant boarding platform processing \$680M+ monthly across 4,500 accounts, integrating \textbf{First Data} and \textbf{ControlScan} payment APIs and doubling the client base.}
+        \resumeItem{Migrated physical file servers to \textbf{AWS} (\textbf{S3}/\textbf{EC2}) via \textbf{SSH2}, contributed to a custom \textbf{PHP MVC} framework, and mentored a 3-developer team alongside technical hiring and code reviews with the CTO.}
+      \resumeItemListEnd
+
+  \resumeSubHeadingListEnd
+
+%----------OPEN-SOURCE & TECHNICAL PROJECTS----------
+\section{Open-Source \& Technical Projects}
+    \resumeSubHeadingListStart
+      \resumeProjectHeading
+          {\textbf{Space \& Atmospheric Telemetry Dashboard} $|$ \emph{Node.js, TypeScript, Vue 3, Vite, Docker, GitHub Actions, Vitest}}{\href{https://yepifantsev.github.io/The-Space-Index/}{\underline{The Space Index}}}
+          \resumeItemListStart
+            \resumeItem{Built a stateless single-page telemetry application integrating weather, orbital data and satellite tracking via \textbf{TypeScript} and \textbf{Vue 3}, powered by hourly \textbf{GitHub Actions} data pipelines with cached fallbacks.}
+            \resumeItem{Implemented full \textbf{CI/CD} automation, \textbf{Docker} development workflows, \textbf{Vitest} unit testing, and AI-assisted development guardrails with zero-downtime deployment gates.}
+          \resumeItemListEnd
+    \resumeSubHeadingListEnd
+
+%----------EDUCATION----------
+\section{Education}
+  \resumeSubHeadingListStart
+    \resumeSubheading
+      {MS in Business Economics}{}
+      {Brooklyn College (CUNY)}{Brooklyn, NY}
+    \resumeSubheading
+      {BS in Computer Information Science}{}
+      {Brooklyn College (CUNY)}{Brooklyn, NY}
+    \resumeSubheading
+      {AOS in Computer Programming \& Information Systems}{}
+      {ASA College (formerly ASA Institute)}{Brooklyn, NY}
+  \resumeSubHeadingListEnd
+
+\end{document}

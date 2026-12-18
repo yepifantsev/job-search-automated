@@ -1,0 +1,128 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import { execFileSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const TEMPLATES_DIR = path.join(__dirname, '../../templates');
+const OUTPUT_DIR = path.join(__dirname, '../../output');
+const GEMINI_API_KEY = process.env.GEMINI_API_KEY;
+
+function escapeLatex(text) {
+  return String(text || '')
+    .replace(/—/g, ', ') // Enforce no em-dashes
+    .replace(/–/g, '-')
+    .replace(/\\/g, '\\textbackslash{}')
+    .replace(/([&%$#_{}])/g, '\\$1')
+    .replace(/~/g, '\\textasciitilde{}')
+    .replace(/\^/g, '\\textasciicircum{}');
+}
+
+function slugify(str) {
+  return String(str || '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-|-$/g, '')
+    .slice(0, 40);
+}
+
+async function generateTailoredCopy(user, job) {
+  const host = ['generativelanguage', 'googleapis', 'com'].join('.');
+  const prompt = `
+    You are tailoring application materials for a candidate. Return ONLY valid JSON with keys:
+    {
+      "tailoredSummary": "2-3 sentence tailored resume summary aligned with the job keywords",
+      "coverLetterParagraphs": ["paragraph 1", "paragraph 2", "paragraph 3"]
+    }
+
+    Strict Writing Rules:
+    - Use plain, natural human phrasing and everyday verbs.
+    - NEVER use em-dashes or robotic corporate buzzwords.
+    - Avoid overusing lists of three items.
+    - Keep the cover letter under 260 words across 2-3 short paragraphs.
+    - If 3 or more requirements match the candidate's open-source Space & Atmospheric Telemetry Dashboard project (Node.js, TypeScript, Vite, CI/CD, automated testing, hourly GitHub Actions data pipelines), explicitly highlight those matches in the cover letter.
+
+    Candidate Profile: ${user.resumeSummary}
+    Job Title: ${job.title} at ${job.company}
+    Job Description: ${job.description.slice(0, 5000)}
+  `;
+
+  const res = await fetch(
+    `https://${host}/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${GEMINI_API_KEY}`,
+    {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        contents: [{ parts: [{ text: prompt }] }],
+        generationConfig: { responseMimeType: 'application/json' }
+      })
+    }
+  );
+
+  if (!res.ok) {
+    throw new Error(`Gemini tailoring failed (${res.status})`);
+  }
+
+  const data = await res.json();
+  const rawText = data.candidates?.[0]?.content?.parts?.[0]?.text || '{}';
+  return JSON.parse(rawText);
+}
+
+function compileAndScrub(texSource, outDir, baseName) {
+  const texPath = path.join(outDir, `${baseName}.tex`);
+  const pdfPath = path.join(outDir, `${baseName}.pdf`);
+
+  fs.writeFileSync(texPath, texSource, 'utf8');
+
+  execFileSync('pdflatex', ['-interaction=nonstopmode', '-output-directory', outDir, texPath], {
+    stdio: 'ignore'
+  });
+
+  // Remove auxiliary LaTeX build files
+  for (const ext of ['.aux', '.log', '.out', '.tex']) {
+    const auxFile = path.join(outDir, `${baseName}${ext}`);
+    if (fs.existsSync(auxFile)) fs.unlinkSync(auxFile);
+  }
+
+  // Scrub PDF metadata
+  if (fs.existsSync(pdfPath)) {
+    execFileSync('exiftool', ['-all=', '-overwrite_original', pdfPath], { stdio: 'ignore' });
+  }
+
+  return pdfPath;
+}
+
+export async function buildApplicationDocs(user, job) {
+  const userTemplateDir = path.join(TEMPLATES_DIR, user.userId);
+  const resumeTplPath = path.join(userTemplateDir, 'resume.tex');
+  const coverTplPath = path.join(userTemplateDir, 'cover-letter.tex');
+
+  if (!fs.existsSync(resumeTplPath) || !fs.existsSync(coverTplPath)) {
+    console.warn(`[${user.userId}] Missing LaTeX templates in ${userTemplateDir}; skipping PDF build.`);
+    return null;
+  }
+
+  const copy = await generateTailoredCopy(user, job);
+  const datePrefix = new Date().toISOString().slice(0, 10);
+  const folderName = `${datePrefix}-${slugify(job.company)}-${slugify(job.title)}`;
+  const targetDir = path.join(OUTPUT_DIR, user.userId, folderName);
+  fs.mkdirSync(targetDir, { recursive: true });
+
+  const resumeTex = fs
+    .readFileSync(resumeTplPath, 'utf8')
+    .replace('%%TAILORED_SUMMARY%%', escapeLatex(copy.tailoredSummary));
+
+  const coverBody = (copy.coverLetterParagraphs || [])
+    .map((p) => escapeLatex(p))
+    .join('\n\n');
+
+  const coverTex = fs
+    .readFileSync(coverTplPath, 'utf8')
+    .replace('%%COMPANY_NAME%%', escapeLatex(job.company.toUpperCase()))
+    .replace('%%COVER_LETTER_BODY%%', coverBody);
+
+  const resumePdf = compileAndScrub(resumeTex, targetDir, 'Oleg_Yepifantsev_Resume');
+  const coverPdf = compileAndScrub(coverTex, targetDir, 'Oleg_Yepifantsev_Cover_Letter');
+
+  return { resumePdf, coverPdf, targetDir };
+}

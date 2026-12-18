@@ -11,6 +11,11 @@ on:
         required: false
         type: boolean
         default: false
+      test_docs:
+        description: 'Generate sample tailored Resume & Cover Letter PDFs and attach to Discord'
+        required: false
+        type: boolean
+        default: false
       seed_only:
         description: 'Record current jobs as seen without scoring'
         required: false
@@ -33,7 +38,7 @@ jobs:
           node-version: '20'
 
       - name: Install TeX Live & ExifTool
-       run: |
+        run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends texlive-latex-base texlive-fonts-recommended texlive-latex-extra libimage-exiftool-perl
 
@@ -41,7 +46,8 @@ jobs:
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           DISCORD_WEBHOOK_OLEG: ${{ secrets.DISCORD_WEBHOOK_OLEG }}
-          TEST_DISCORD: ${{ github.event.inputs.test_discord || 'false' }}
+          TEST_DISCORD: ${{ inputs.test_discord || 'false' }}
+          TEST_DOCS: ${{ inputs.test_docs || 'false' }}
           SEED_ONLY: ${{ inputs.seed_only || 'false' }}
         run: node scripts/run-pipeline.js
 

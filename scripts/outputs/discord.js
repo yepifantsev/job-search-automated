@@ -1,4 +1,7 @@
-export async function sendDiscordAlert(user, job, evaluation) {
+import fs from 'node:fs';
+import path from 'node:path';
+
+export async function sendDiscordAlert(user, job, evaluation, docs = null) {
   const secretName = user.discordWebhookSecret;
   if (!secretName) return;
 
@@ -26,10 +29,22 @@ export async function sendDiscordAlert(user, job, evaluation) {
   };
 
   try {
+    const form = new FormData();
+    form.append('payload_json', JSON.stringify(payload));
+
+    const attachments = [docs?.resumePdf, docs?.coverPdf].filter(
+      (filePath) => filePath && fs.existsSync(filePath)
+    );
+
+    attachments.forEach((filePath, index) => {
+      const fileBuffer = fs.readFileSync(filePath);
+      const blob = new Blob([fileBuffer], { type: 'application/pdf' });
+      form.append(`files[${index}]`, blob, path.basename(filePath));
+    });
+
     const res = await fetch(webhookUrl, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(payload)
+      body: form
     });
 
     if (!res.ok) {
