@@ -79,7 +79,7 @@ async function scoreJobWithGemini(job, resumeSummary) {
   `;
 
   const res = await fetch(
-    `https://${host}/v1beta/models/gemini-2.5-flash:generateContent?key=${GEMINI_API_KEY}`,
+    `https://${host}/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${GEMINI_API_KEY}`,
     {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -128,6 +128,11 @@ async function run() {
             seenJobs[user.userId].push(job.id);
             continue;
           }
+          
+          if (user.excludeTitleKeywords?.length && user.excludeTitleKeywords?.some(kw => titleLower.includes(kw.toLowerCase()))) {
+            seenJobs[user.userId].push(job.id);
+            continue;
+          }
 
           const fullTextLower = `${job.title} ${job.description}`.toLowerCase();
           if (user.excludeKeywords?.some(kw => fullTextLower.includes(kw.toLowerCase()))) {
@@ -136,7 +141,7 @@ async function run() {
           }
 
           const evaluation = await scoreJobWithGemini(job, user.resumeSummary);
-          await sleep(4500); // Stay safely within Gemini free-tier RPM limits
+          await sleep(2000); // Stay safely within Gemini free-tier RPM limits
 
           if (evaluation.error) continue; // Retry on next run instead of marking seen
 

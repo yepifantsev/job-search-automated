@@ -1,6 +1,6 @@
 {
   "userId": "oleg",
-  "minScore": 80,
+  "minScore": 75,
   "discordWebhookSecret": "DISCORD_WEBHOOK_OLEG",
   "includeTitleKeywords": [
     "engineer",
@@ -15,6 +15,14 @@
     "php",
     "node",
     "laravel"
+  ],
+  "excludeTitleKeywords": [
+    "analog",
+    "hardware",
+    "physical",
+    "program manager",
+    "product manager",
+    "research scientist"
   ],
   "excludeKeywords": [
     "staffing",
