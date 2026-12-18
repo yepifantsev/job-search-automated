@@ -10,7 +10,7 @@ const GEMINI_API_KEY = process.env.GEMINI_API_KEY;
 
 function escapeLatex(text) {
   return String(text || '')
-    .replace(/—/g, ', ') // Enforce no em-dashes
+    .replace(/—/g, ', ')
     .replace(/–/g, '-')
     .replace(/\\/g, '\\textbackslash{}')
     .replace(/([&%$#_{}])/g, '\\$1')
@@ -71,22 +71,35 @@ async function generateTailoredCopy(user, job) {
 function compileAndScrub(texSource, outDir, baseName) {
   const texPath = path.join(outDir, `${baseName}.tex`);
   const pdfPath = path.join(outDir, `${baseName}.pdf`);
+  const logPath = path.join(outDir, `${baseName}.log`);
 
   fs.writeFileSync(texPath, texSource, 'utf8');
 
-  execFileSync('pdflatex', ['-interaction=nonstopmode', '-output-directory', outDir, texPath], {
-    stdio: 'ignore'
-  });
+  try {
+    execFileSync('pdflatex', ['-interaction=nonstopmode', '-output-directory', outDir, texPath], {
+      stdio: 'ignore'
+    });
+  } catch {
+    // pdflatex returns exit code 1 on minor box warnings even when PDF succeeds
+  }
 
-  // Remove auxiliary LaTeX build files
+  if (!fs.existsSync(pdfPath)) {
+    const logSnippet = fs.existsSync(logPath)
+      ? fs.readFileSync(logPath, 'utf8').slice(-1500)
+      : 'No LaTeX log generated';
+    console.error(`LaTeX failed to build ${baseName}.pdf:\n${logSnippet}`);
+    return null;
+  }
+
   for (const ext of ['.aux', '.log', '.out', '.tex']) {
     const auxFile = path.join(outDir, `${baseName}${ext}`);
     if (fs.existsSync(auxFile)) fs.unlinkSync(auxFile);
   }
 
-  // Scrub PDF metadata
-  if (fs.existsSync(pdfPath)) {
+  try {
     execFileSync('exiftool', ['-all=', '-overwrite_original', pdfPath], { stdio: 'ignore' });
+  } catch (err) {
+    console.warn(`ExifTool metadata scrub warning for ${baseName}.pdf:`, err.message);
   }
 
   return pdfPath;
