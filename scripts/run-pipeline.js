@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { sendDiscordAlert } from './outputs/discord.js';
+import { buildApplicationDocs } from './outputs/documents.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const USERS_DIR = path.join(__dirname, '../users');
@@ -129,7 +130,7 @@ async function run() {
             continue;
           }
           
-          if (user.excludeTitleKeywords?.length && user.excludeTitleKeywords?.some(kw => titleLower.includes(kw.toLowerCase()))) {
+          if (  (kw => titleLower.includes(kw.toLowerCase()))) {
             seenJobs[user.userId].push(job.id);
             continue;
           }
@@ -149,8 +150,14 @@ async function run() {
           console.log(`[${evaluation.score}%] ${job.company} - ${job.title}: ${evaluation.reason}`);
 
           if (evaluation.score >= user.minScore) {
-            console.log(`   >>> MATCH! Sending Discord alert...`);
-            await sendDiscordAlert(user, job, evaluation);
+            console.log(`   >>> MATCH! Generating PDFs & sending Discord alert...`);
+            let docs = null;
+            try {
+              docs = await buildApplicationDocs(user, job);
+            } catch (docErr) {
+              console.error(`   [!] Document generation failed:`, docErr.message);
+            }
+            await sendDiscordAlert(user, job, evaluation, docs);
           }
         }
       }
@@ -158,19 +165,30 @@ async function run() {
 
     console.log(`Done scanning for ${user.userId}. Total tracked jobs: ${seenJobs[user.userId].length}`);
 
-    if (process.env.TEST_DISCORD === 'true') {
+    if (process.env.TEST_DISCORD === 'true' || process.env.TEST_DOCS === 'true') {
+      const sampleJob = {
+        ats: 'test',
+        company: 'Acme Cloud Security',
+        title: 'Senior Full-Stack & Security Engineer',
+        url: 'https://github.com',
+        description:
+          'We are seeking a Senior Full-Stack & Security Engineer experienced with TypeScript, Node.js, PHP/Laravel, Vue 3, AWS, OAuth 2.0, JWT, CI/CD pipelines, GitHub Actions, and automated testing to build real-time security telemetry and monitoring dashboards.'
+      };
+
+      let docs = null;
+      if (process.env.TEST_DOCS === 'true') {
+        console.log(`Generating sample PDFs for ${user.userId}...`);
+        docs = await buildApplicationDocs(user, sampleJob);
+      }
+
       await sendDiscordAlert(
         user,
+        sampleJob,
         {
-          ats: 'test',
-          company: 'Test Corp',
-          title: 'Senior Software & Security Engineer',
-          url: 'https://github.com'
+          score: 94,
+          reason: 'Test alert confirming Discord delivery and tailored LaTeX PDF generation.'
         },
-        {
-          score: 95,
-          reason: 'Test alert confirming your Discord webhook is connected.'
-        }
+        docs
       );
     }
 
