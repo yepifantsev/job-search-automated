@@ -32,11 +32,10 @@ jobs:
         with:
           node-version: '20'
 
-      # Uncomment below when you are ready to compile LaTeX PDFs & scrub metadata
-      # - name: Install TeX Live & ExifTool
-      #   run: |
-      #     sudo apt-get update
-      #     sudo apt-get install -y texlive-latex-base texlive-fonts-recommended texlive-latex-extra libimage-exiftool-perl
+      - name: Install TeX Live & ExifTool
+       run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends texlive-latex-base texlive-fonts-recommended texlive-latex-extra libimage-exiftool-perl
 
       - name: Run Job Scanner
         env:

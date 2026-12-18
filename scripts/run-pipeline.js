@@ -129,7 +129,7 @@ async function run() {
             continue;
           }
           
-          if (user.excludeTitleKeywords?.length && user.excludeTitleKeywords?.some(kw => titleLower.includes(kw.toLowerCase()))) {
+          if (  (kw => titleLower.includes(kw.toLowerCase()))) {
             seenJobs[user.userId].push(job.id);
             continue;
           }
@@ -149,8 +149,14 @@ async function run() {
           console.log(`[${evaluation.score}%] ${job.company} - ${job.title}: ${evaluation.reason}`);
 
           if (evaluation.score >= user.minScore) {
-            console.log(`   >>> MATCH! Sending Discord alert...`);
-            await sendDiscordAlert(user, job, evaluation);
+            console.log(`   >>> MATCH! Generating PDFs & sending Discord alert...`);
+            let docs = null;
+            try {
+              docs = await buildApplicationDocs(user, job);
+            } catch (docErr) {
+              console.error(`   [!] Document generation failed:`, docErr.message);
+            }
+            await sendDiscordAlert(user, job, evaluation, docs);
           }
         }
       }
