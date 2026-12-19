@@ -26,13 +26,17 @@
   ],
   "excludeKeywords": [
     "staffing",
+    "recruiter",
     "recruiting agency",
+    "talent acquisition",
     "clearance required",
     "ts/sci",
     "intern",
     "internship"
   ],
   "targets": {
+    "himalayas": ["software engineer", "security engineer"],
+    "remotive": ["software-dev"],
     "greenhouse": [
       "stripe",
       "cloudflare",

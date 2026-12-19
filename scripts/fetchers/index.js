@@ -1,11 +1,15 @@
 import { fetchGreenhouseJobs } from './greenhouse.fetcher.js';
 import { fetchLeverJobs } from './lever.fetcher.js';
 import { fetchAshbyJobs } from './ashby.fetcher.js';
+import { fetchHimalayasJobs } from './himalayas.fetcher.js';
+import { fetchRemotiveJobs } from './remotive.fetcher.js';
 
 const FETCHERS = {
   greenhouse: fetchGreenhouseJobs,
   lever: fetchLeverJobs,
-  ashby: fetchAshbyJobs
+  ashby: fetchAshbyJobs,
+  himalayas: fetchHimalayasJobs,
+  remotive: fetchRemotiveJobs
 };
 
 export async function fetchBoardJobs(ats, slug, fetchFn = fetch) {
