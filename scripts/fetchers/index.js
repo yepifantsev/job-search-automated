@@ -1,0 +1,24 @@
+import { fetchGreenhouseJobs } from './greenhouse.fetcher.js';
+import { fetchLeverJobs } from './lever.fetcher.js';
+import { fetchAshbyJobs } from './ashby.fetcher.js';
+
+const FETCHERS = {
+  greenhouse: fetchGreenhouseJobs,
+  lever: fetchLeverJobs,
+  ashby: fetchAshbyJobs
+};
+
+export async function fetchBoardJobs(ats, slug, fetchFn = fetch) {
+  const fetcher = FETCHERS[ats];
+  if (!fetcher) {
+    console.warn(`Unknown ATS provider: ${ats}`);
+    return [];
+  }
+
+  try {
+    return await fetcher(slug, fetchFn);
+  } catch (err) {
+    console.error(`Error fetching ${ats}/${slug}:`, err.message);
+    return [];
+  }
+}

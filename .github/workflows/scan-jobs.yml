@@ -37,6 +37,9 @@ jobs:
         with:
           node-version: '20'
 
+      - name: Run tests
+        run: npm test
+
       - name: Install TeX Live & ExifTool
         run: |
           sudo apt-get update
