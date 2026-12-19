@@ -1,3 +1,5 @@
+import { stripJobBoilerplate } from './filters.js';
+
 export const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 export async function scoreJobWithGemini(job, resumeSummary, options = {}) {
@@ -8,14 +10,22 @@ export async function scoreJobWithGemini(job, resumeSummary, options = {}) {
     return { score: 0, reason: 'Missing GEMINI_API_KEY', error: true };
   }
 
+  const cleanDescription = stripJobBoilerplate(job.description);
   const host = ['generativelanguage', 'googleapis', 'com'].join('.');
   const url = `https://${host}/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${apiKey}`;
-  const prompt = `
+    const prompt = `
     Compare this candidate profile to the job description. Return ONLY valid JSON: {"score": number (0-100), "reason": "one short plain sentence without em-dashes"}.
+
+    Scoring Rules:
+    - Focus strictly on required technical skills, programming languages, frameworks, cloud/security architecture, and core engineering responsibilities.
+    - Compare the required skills list directly against the candidate's demonstrated technical stack and experience.
+    - Completely ignore Equal Opportunity Employer (EEO) statements, legal disclaimers, benefits text, and generic HR boilerplate.
+
     Candidate: ${resumeSummary}
     Job Title: ${job.title} at ${job.company}
-    Description: ${(job.description || '').slice(0, 4000)}
+    Description: ${(cleanDescription || '').slice(0, 4000)}
   `;
+
 
   for (let attempt = 0; attempt < 2; attempt++) {
     const res = await fetchFn(url, {

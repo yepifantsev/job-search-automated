@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
+import { stripJobBoilerplate } from '../core/filters.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const TEMPLATES_DIR = path.join(__dirname, '../../templates');
@@ -27,6 +28,7 @@ function slugify(str) {
 }
 
 async function generateTailoredCopy(user, job) {
+  const cleanDescription = stripJobBoilerplate(job.description);
   const host = ['generativelanguage', 'googleapis', 'com'].join('.');
   const prompt = `
     You are tailoring application materials for a candidate. Return ONLY valid JSON with keys:
@@ -44,7 +46,7 @@ async function generateTailoredCopy(user, job) {
 
     Candidate Profile: ${user.resumeSummary}
     Job Title: ${job.title} at ${job.company}
-    Job Description: ${job.description.slice(0, 5000)}
+    Job Description: ${cleanDescription.slice(0, 4000)}
   `;
 
   const res = await fetch(
