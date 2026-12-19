@@ -68,7 +68,7 @@ async function generateTailoredCopy(user, job) {
             required: ['tailoredSummary', 'coverLetterParagraphs'],
           },
         },
-      })
+      }),
     }
   );
 
@@ -107,8 +107,6 @@ function compileAndScrub(texSource, outDir, baseName) {
   for (const ext of ['.aux', '.log', '.out', '.tex']) {
     const auxFile = path.join(outDir, `${baseName}${ext}`);
     if (fs.existsSync(auxFile)) fs.unlinkSync(auxFile);
-    // const missfontFile = path.join(outDir, 'missfont.log');
-    // if (fs.existsSync(missfontFile)) fs.unlinkSync(missfontFile);
   }
 
   try {
@@ -120,13 +118,29 @@ function compileAndScrub(texSource, outDir, baseName) {
   return pdfPath;
 }
 
-export async function buildApplicationDocs(user, job) {
+function resolveTemplates(user) {
+  if (user.templates?.resumeTex && user.templates?.coverLetterTex) {
+    return user.templates;
+  }
+
   const userTemplateDir = path.join(TEMPLATES_DIR, user.userId);
   const resumeTplPath = path.join(userTemplateDir, 'resume.tex');
   const coverTplPath = path.join(userTemplateDir, 'cover-letter.tex');
 
   if (!fs.existsSync(resumeTplPath) || !fs.existsSync(coverTplPath)) {
-    console.warn(`[${user.userId}] Missing LaTeX templates in ${userTemplateDir}; skipping PDF build.`);
+    return null;
+  }
+
+  return {
+    resumeTex: fs.readFileSync(resumeTplPath, 'utf8'),
+    coverLetterTex: fs.readFileSync(coverTplPath, 'utf8'),
+  };
+}
+
+export async function buildApplicationDocs(user, job) {
+  const templates = resolveTemplates(user);
+  if (!templates) {
+    console.warn(`[${user.userId}] Missing LaTeX templates; skipping PDF build.`);
     return null;
   }
 
@@ -136,20 +150,18 @@ export async function buildApplicationDocs(user, job) {
   const targetDir = path.join(OUTPUT_DIR, user.userId, folderName);
   fs.mkdirSync(targetDir, { recursive: true });
 
-  const resumeTex = fs
-    .readFileSync(resumeTplPath, 'utf8')
-    .replace('%%TAILORED_SUMMARY%%', escapeLatex(copy.tailoredSummary));
+  const resumeTex = templates.resumeTex.replace(
+    '%%TAILORED_SUMMARY%%',
+    escapeLatex(copy.tailoredSummary)
+  );
 
   const paragraphs = Array.isArray(copy.coverLetterParagraphs)
     ? copy.coverLetterParagraphs
     : [copy.coverLetterParagraphs].filter(Boolean);
 
-  const coverBody = paragraphs
-    .map((p) => escapeLatex(p))
-    .join('\n\n');
+  const coverBody = paragraphs.map((p) => escapeLatex(p)).join('\n\n');
 
-  const coverTex = fs
-    .readFileSync(coverTplPath, 'utf8')
+  const coverTex = templates.coverLetterTex
     .replace('%%COMPANY_NAME%%', escapeLatex(job.company.toUpperCase()))
     .replace('%%COVER_LETTER_BODY%%', coverBody);
 

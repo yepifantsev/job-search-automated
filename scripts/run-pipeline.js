@@ -1,45 +1,42 @@
-import fs from 'node:fs';
-import path from 'node:path';
-import { fileURLToPath } from 'node:url';
 import { fetchBoardJobs } from './fetchers/index.js';
 import { shouldEvaluateJob } from './core/filters.js';
 import { scoreJobWithGemini, sleep } from './core/scorer.js';
 import { sendDiscordAlert } from './outputs/discord.js';
 import { buildApplicationDocs } from './outputs/documents.js';
-import { appendMatchToCsv } from './outputs/tracker.js';
-
-const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const USERS_DIR = path.join(__dirname, '../users');
-const DATA_DIR = path.join(__dirname, '../data');
-const SEEN_FILE = path.join(DATA_DIR, 'seen-jobs.json');
+import { getStorage } from './storage/index.js';
 
 const isSeedOnly = process.env.SEED_ONLY === 'true';
 const isTestDiscord = process.env.TEST_DISCORD === 'true';
 const isTestDocs = process.env.TEST_DOCS === 'true';
 const isTestRun = isSeedOnly || isTestDiscord || isTestDocs;
 
-let seenJobs = fs.existsSync(SEEN_FILE)
-  ? JSON.parse(fs.readFileSync(SEEN_FILE, 'utf8'))
-  : {};
-
 async function run() {
-  const userFiles = fs.readdirSync(USERS_DIR).filter((f) => f.endsWith('.json'));
+  const storage = getStorage();
+  const tenants = await storage.getActiveTenants();
 
-  for (const file of userFiles) {
-    const user = JSON.parse(fs.readFileSync(path.join(USERS_DIR, file), 'utf8'));
-    if (!seenJobs[user.userId]) seenJobs[user.userId] = [];
+  console.log(`Storage mode: ${storage.mode} | Active tenants: ${tenants.length}`);
 
-    console.log(`\n--- Scanning for tenant: ${user.userId} (seedOnly=${isSeedOnly}) ---`);
+  for (const user of tenants) {
+    const seenIds = await storage.getSeenJobIds(user);
+    console.log(`\n--- Scanning for tenant: ${user.userId} (seen=${seenIds.size}, seedOnly=${isSeedOnly}) ---`);
 
     for (const [ats, slugs] of Object.entries(user.targets || {})) {
       for (const slug of slugs) {
         const jobs = await fetchBoardJobs(ats, slug);
 
         for (const job of jobs) {
-          if (seenJobs[user.userId].includes(job.id)) continue;
+          if (seenIds.has(job.id)) continue;
 
           if (isSeedOnly || !shouldEvaluateJob(job, user)) {
-            seenJobs[user.userId].push(job.id);
+            seenIds.add(job.id);
+            await storage.recordJob(user, {
+              jobId: job.id,
+              source: job.ats || ats,
+              company: job.company,
+              title: job.title,
+              url: job.url,
+              status: 'seen',
+            });
             continue;
           }
 
@@ -48,10 +45,12 @@ async function run() {
 
           if (evaluation.error) continue;
 
-          seenJobs[user.userId].push(job.id);
+          seenIds.add(job.id);
           console.log(`[${evaluation.score}%] ${job.company} - ${job.title}: ${evaluation.reason}`);
 
-          if (evaluation.score >= user.minScore) {
+          const isMatch = evaluation.score >= user.minScore;
+
+          if (isMatch) {
             console.log(`   >>> MATCH! Generating PDFs & sending Discord alert...`);
             let docs = null;
             try {
@@ -60,28 +59,26 @@ async function run() {
               console.error(`   [!] Document generation failed:`, docErr.message);
             }
             await sendDiscordAlert(user, job, evaluation, docs);
+          }
 
-            if (!isTestRun) {
-              await appendMatchToCsv(
-                user.userId,
-                {
-                  id: job.id,
-                  matchedAt: new Date().toISOString(),
-                  score: evaluation.score,
-                  company: job.company,
-                  title: job.title,
-                  source: job.ats || ats,
-                  url: job.url,
-                },
-                DATA_DIR
-              );
-            }
+          if (!isTestRun) {
+            await storage.recordJob(user, {
+              jobId: job.id,
+              source: job.ats || ats,
+              company: job.company,
+              title: job.title,
+              url: job.url,
+              score: evaluation.score,
+              reason: evaluation.reason,
+              status: isMatch ? 'matched' : 'seen',
+              matchedAt: isMatch ? new Date().toISOString() : null,
+            });
           }
         }
       }
     }
 
-    console.log(`Done scanning for ${user.userId}. Total tracked jobs: ${seenJobs[user.userId].length}`);
+    console.log(`Done scanning for ${user.userId}. Total tracked jobs: ${seenIds.size}`);
 
     if (isTestDiscord || isTestDocs) {
       const sampleJob = {
@@ -110,9 +107,6 @@ async function run() {
       );
     }
   }
-
-  fs.mkdirSync(DATA_DIR, { recursive: true });
-  fs.writeFileSync(SEEN_FILE, JSON.stringify(seenJobs, null, 2));
 }
 
 run();

@@ -7,8 +7,8 @@
     "node": ">=20.0.0"
   },
   "scripts": {
-    "scan": "node scripts/run-pipeline.js",
-    "tailor": "node scripts/tailor.js",
+    "scan": "node --env-file-if-exists=.env scripts/run-pipeline.js",
+    "tailor": "node --env-file-if-exists=.env scripts/tailor.js",
     "test": "node --test"
   }
 }

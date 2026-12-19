@@ -1,16 +1,9 @@
-import fs from 'node:fs';
-import path from 'node:path';
 import crypto from 'node:crypto';
 import readline from 'node:readline/promises';
 import { stdin as input, stdout as output } from 'node:process';
-import { fileURLToPath } from 'node:url';
 import { scoreJobWithGemini } from './core/scorer.js';
 import { buildApplicationDocs } from './outputs/documents.js';
-import { appendMatchToCsv } from './outputs/tracker.js';
-
-const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const USERS_DIR = path.join(__dirname, '../users');
-const DATA_DIR = path.join(__dirname, '../data');
+import { getStorage } from './storage/index.js';
 
 async function readMultilineDescription(rl) {
   console.log('\nPaste the job description below. Type END on a new line when finished:');
@@ -25,18 +18,19 @@ async function readMultilineDescription(rl) {
 
 async function runTailorCli() {
   const rl = readline.createInterface({ input, output });
+  const storage = getStorage();
 
   try {
+    console.log(`Storage mode: ${storage.mode}`);
     const userIdInput = (await rl.question('Tenant userId [oleg]: ')).trim() || 'oleg';
-    const userPath = path.join(USERS_DIR, `${userIdInput}.json`);
+    const user = await storage.getTenantByUserId(userIdInput);
 
-    if (!fs.existsSync(userPath)) {
-      console.error(`User config not found: ${userPath}`);
+    if (!user) {
+      console.error(`Tenant not found: ${userIdInput}`);
       process.exitCode = 1;
       return;
     }
 
-    const user = JSON.parse(fs.readFileSync(userPath, 'utf8'));
     const company = (await rl.question('Company name: ')).trim();
     const title = (await rl.question('Job title: ')).trim();
     const url = (await rl.question('Job URL (optional): ')).trim();
@@ -75,7 +69,7 @@ async function runTailorCli() {
     console.log(`\nMatch Score: ${evaluation.score}%`);
     console.log(`Reason: ${evaluation.reason}`);
 
-    const proceed = (await rl.question('\nGenerate tailored PDFs and log to CSV? [Y/n]: ')).trim().toLowerCase();
+    const proceed = (await rl.question('\nGenerate tailored PDFs and log to tracker? [Y/n]: ')).trim().toLowerCase();
     if (proceed === 'n' || proceed === 'no') {
       console.log('Aborted.');
       return;
@@ -94,21 +88,19 @@ async function runTailorCli() {
     if (docs.resumePdf) console.log(`Resume PDF:       ${docs.resumePdf}`);
     if (docs.coverPdf) console.log(`Cover Letter PDF: ${docs.coverPdf}`);
 
-    const trackerResult = await appendMatchToCsv(
-      user.userId,
-      {
-        id: job.id,
-        matchedAt: new Date().toISOString(),
-        score: evaluation.score,
-        company: job.company,
-        title: job.title,
-        source: 'manual',
-        url: job.url,
-      },
-      DATA_DIR
-    );
+    await storage.recordJob(user, {
+      jobId: job.id,
+      source: 'manual',
+      company: job.company,
+      title: job.title,
+      url: job.url,
+      score: evaluation.score,
+      reason: evaluation.reason,
+      status: 'matched',
+      matchedAt: new Date().toISOString(),
+    });
 
-    console.log(`Logged to tracker: ${trackerResult.filePath} (added: ${trackerResult.added})`);
+    console.log(`Logged to tracker (${storage.mode}).`);
   } finally {
     rl.close();
   }
