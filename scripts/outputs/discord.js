@@ -2,12 +2,12 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 export async function sendDiscordAlert(user, job, evaluation, docs = null) {
-  const secretName = user.discordWebhookSecret;
-  if (!secretName) return;
+  const webhookUrl =
+    user.discordWebhookUrl ||
+    (user.discordWebhookSecret ? process.env[user.discordWebhookSecret] : null);
 
-  const webhookUrl = process.env[secretName];
   if (!webhookUrl) {
-    console.warn(`[${user.userId}] Missing env secret: ${secretName}`);
+    console.warn(`[${user.userId}] Missing Discord webhook URL/secret`);
     return;
   }
 
@@ -20,7 +20,7 @@ export async function sendDiscordAlert(user, job, evaluation, docs = null) {
         color: evaluation.score >= 90 ? 0x2ecc71 : 0x3498db,
         fields: [
           { name: 'Fit Score', value: `**${evaluation.score}%**`, inline: true },
-          { name: 'Source', value: job.ats.toUpperCase(), inline: true },
+          { name: 'Source', value: (job.ats || 'unknown').toUpperCase(), inline: true },
           { name: 'Why it fits', value: evaluation.reason || 'Strong profile match.' }
         ],
         timestamp: new Date().toISOString()
