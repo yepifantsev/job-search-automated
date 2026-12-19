@@ -1,0 +1,13 @@
+# Environment & local builds
+.env
+output/
+
+# Private tenant configs & templates (keep example files tracked)
+users/*
+!users/example.json
+templates/*
+!templates/example/
+
+# Runtime state & match logs
+data/*
+!data/.gitkeep

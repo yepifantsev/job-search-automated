@@ -1,0 +1,14 @@
+{
+  "name": "job-search-automated",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "scripts": {
+    "scan": "node scripts/run-pipeline.js",
+    "tailor": "node scripts/tailor.js",
+    "test": "node --test"
+  }
+}

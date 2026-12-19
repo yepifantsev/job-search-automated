@@ -1,0 +1,140 @@
+\documentclass[letterpaper,11pt]{article}
+
+\usepackage{latexsym}
+\usepackage[empty]{fullpage}
+\usepackage{titlesec}
+\usepackage{marvosym}
+\usepackage[usenames,dvipsnames]{color}
+\usepackage{verbatim}
+\usepackage{enumitem}
+\usepackage[hidelinks]{hyperref}
+\usepackage{fancyhdr}
+\usepackage[english]{babel}
+\usepackage{tabularx}
+\usepackage[scaled=0.95]{helvet}
+\input{glyphtounicode}
+
+\pagestyle{fancy}
+\fancyhf{}
+\fancyfoot{}
+\renewcommand{\headrulewidth}{0pt}
+\renewcommand{\footrulewidth}{0pt}
+\renewcommand{\familydefault}{\sfdefault}
+
+% 0.5-inch margins per layout target
+\addtolength{\oddsidemargin}{-0.5in}
+\addtolength{\evensidemargin}{-0.5in}
+\addtolength{\textwidth}{1in}
+\addtolength{\topmargin}{-0.5in}
+\addtolength{\textheight}{1.0in}
+
+\urlstyle{same}
+\raggedbottom
+\raggedright
+\setlength{\tabcolsep}{0in}
+
+% Section formatting
+\titleformat{\section}{
+  \vspace{-6pt}\scshape\raggedright\large
+}{}{0em}{}[\color{black}\titlerule \vspace{-5pt}]
+
+\pdfgentounicode=1
+
+% Custom commands (Jake's Resume style)
+\newcommand{\resumeItem}[1]{
+  \item\small{
+    {#1 \vspace{-2pt}}
+  }
+}
+
+\newcommand{\resumeSubheading}[4]{
+  \vspace{-2pt}\item
+    \begin{tabular*}{0.97\textwidth}[t]{l@{\extracolsep{\fill}}r}
+      \textbf{#1} & #2 \\
+      \textit{\small#3} & \textit{\small #4} \\
+    \end{tabular*}\vspace{-7pt}
+}
+
+\newcommand{\resumeProjectHeading}[2]{
+    \item
+    \begin{tabular*}{0.97\textwidth}{l@{\extracolsep{\fill}}r}
+      \small#1 & #2 \\
+    \end{tabular*}\vspace{-7pt}
+}
+
+\renewcommand\labelitemii{$\vcenter{\hbox{\tiny$\bullet$}}$}
+
+\newcommand{\resumeSubHeadingListStart}{\begin{itemize}[leftmargin=0.15in, label={}]}
+\newcommand{\resumeSubHeadingListEnd}{\end{itemize}}
+\newcommand{\resumeItemListStart}{\begin{itemize}}
+\newcommand{\resumeItemListEnd}{\end{itemize}\vspace{-5pt}}
+
+\frenchspacing
+
+\begin{document}
+
+%----------HEADING----------
+\begin{center}
+    \textbf{\Huge \scshape Jane Doe} \\ \vspace{2pt}
+    \small New York, NY $|$ (212) 555-0199 $|$
+    \href{mailto:jane.doe@example.com}{\underline{jane.doe@example.com}} $|$
+    \href{https://linkedin.com}{\underline{https://linkedin.com}} $|$
+    \href{https://github.com}{\underline{https://github.com}}
+\end{center}
+
+%----------SUMMARY----------
+\section{Summary}
+\small{%%TAILORED_SUMMARY%%}
+
+%----------TECHNICAL SKILLS----------
+\section{Technical Skills}
+ \begin{itemize}[leftmargin=0.15in, label={}]
+    \small{\item{
+     \textbf{Languages}{: Python, JavaScript, TypeScript, Java, SQL} \\
+     \textbf{Frameworks \& Libraries}{: React, Node.js, Express, Spring Boot, RESTful APIs} \\
+     \textbf{Cloud, DevOps \& Tools}{: AWS, Docker, Kubernetes, Git, GitHub Actions, CI/CD Pipelines} \\
+     \textbf{Databases \& Testing}{: PostgreSQL, MongoDB, Redis, Jest, JUnit}
+    }}
+ \end{itemize}
+
+%----------EXPERIENCE----------
+\section{Experience}
+  \resumeSubHeadingListStart
+
+    \resumeSubheading
+      {Senior Software Developer}{Mar 2021 -- Present}
+      {Acme Financial Technologies}{New York, NY}
+      \resumeItemListStart
+        \resumeItem{Designed and maintained scalable microservices using \textbf{Node.js}, \textbf{TypeScript}, and \textbf{PostgreSQL}, supporting over 500,000 monthly active users.}
+        \resumeItem{Led the migration of legacy monolithic endpoints to \textbf{RESTful APIs} on \textbf{AWS}, reducing average API response latency by 35\%.}
+        \resumeItem{Implemented automated \textbf{CI/CD} pipelines via \textbf{GitHub Actions} and \textbf{Docker}, cutting deployment times from 45 minutes to under 10 minutes.}
+        \resumeItem{Collaborated with product managers and junior developers through code reviews, system design sessions, and Agile sprint planning.}
+      \resumeItemListEnd
+
+    \resumeSubheading
+      {Software Developer}{Jun 2018 -- Feb 2021}
+      {Hudson Retail Group}{New York, NY}
+      \resumeItemListStart
+        \resumeItem{Developed responsive e-commerce web applications using \textbf{React}, \textbf{JavaScript}, and \textbf{Java} (\textbf{Spring Boot}), increasing checkout conversion rates by 12\%.}
+        \resumeItem{Optimized complex \textbf{SQL} queries and introduced \textbf{Redis} caching layers to handle peak seasonal traffic spikes without service degradation.}
+      \resumeItemListEnd
+
+    \resumeSubheading
+      {Junior Software Developer}{Jul 2016 -- May 2018}
+      {Empire Digital Solutions}{New York, NY}
+      \resumeItemListStart
+        \resumeItem{Built and maintained internal reporting dashboards and customer-facing web portals using \textbf{Python}, \textbf{JavaScript}, and \textbf{PostgreSQL}.}
+        \resumeItem{Expanded automated unit and integration test coverage across core backend services using \textbf{Jest} and \textbf{JUnit}.}
+      \resumeItemListEnd
+
+  \resumeSubHeadingListEnd
+
+%----------EDUCATION----------
+\section{Education}
+  \resumeSubHeadingListStart
+    \resumeSubheading
+      {BS in Computer Science}{}
+      {New York University}{New York, NY}
+  \resumeSubHeadingListEnd
+
+\end{document}

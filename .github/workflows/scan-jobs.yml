@@ -1,0 +1,64 @@
+name: Scan Jobs Pipeline
+
+on:
+  schedule:
+    # Runs at minute 15 past every hour from 11:00 to 19:00 UTC (6 AM - 2 PM EST), Mon-Fri
+    - cron: '15 11-19 * * 1-5'
+  workflow_dispatch: # Allows manual trigger from GitHub UI for testing
+    inputs:
+      test_discord:
+        description: 'Send a test match alert to Discord'
+        required: false
+        type: boolean
+        default: false
+      test_docs:
+        description: 'Generate sample tailored Resume & Cover Letter PDFs and attach to Discord'
+        required: false
+        type: boolean
+        default: false
+      seed_only:
+        description: 'Record current jobs as seen without scoring'
+        required: false
+        type: boolean
+        default: false
+
+permissions:
+  contents: write # Required to commit seen-jobs.json back to the repo
+
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Run tests
+        run: npm test
+
+      - name: Install TeX Live & ExifTool
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends texlive-latex-base texlive-fonts-recommended texlive-latex-extra libimage-exiftool-perl
+
+      - name: Run Job Scanner
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          DISCORD_WEBHOOK_TENANT_1: ${{ secrets.DISCORD_WEBHOOK_TENANT_1 }}
+          TEST_DISCORD: ${{ inputs.test_discord || 'false' }}
+          TEST_DOCS: ${{ inputs.test_docs || 'false' }}
+          SEED_ONLY: ${{ inputs.seed_only || 'false' }}
+        run: node scripts/run-pipeline.js
+
+      - name: Commit updated job tracker & match logs
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/seen-jobs.json
+          git add data/matches-*.csv || true
+          git diff --staged --quiet || git commit -m "chore(data): update seen jobs and match tracker [skip ci]"
+          git push
