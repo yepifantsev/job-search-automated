@@ -34,23 +34,34 @@ async function sbUpsert(tablePath, body, prefer = 'resolution=merge-duplicates,r
 
 async function migrate() {
   const storage = createSupabaseStorage();
-  const userPath = path.join(ROOT, 'users/oleg.json');
+  const userArg = process.argv[2] || 'users/example.json';
+  const userPath = path.isAbsolute(userArg) ? userArg : path.join(ROOT, userArg);
+
+  if (!fs.existsSync(userPath)) {
+    console.error(`User config not found: ${userPath}`);
+    console.error('Usage: node --env-file-if-exists=.env scripts/migrate-to-supabase.js [path/to/user.json]');
+    process.exit(1);
+  }
+
   const user = JSON.parse(fs.readFileSync(userPath, 'utf8'));
 
-  console.log(`1. Upserting tenant: ${user.userId}...`);
+  console.log(`1. Upserting tenant: ${user.userId} (from ${userArg})...`);
   const webhookUrl = user.discordWebhookSecret
     ? process.env[user.discordWebhookSecret] || null
     : user.discordWebhookUrl || null;
 
   const [tenantRow] = await sbUpsert('tenants?on_conflict=user_id', {
     user_id: user.userId,
-    file_prefix: user.filePrefix || 'Oleg_Yepifantsev',
+    file_prefix: user.filePrefix || 'Jane_Doe',
     min_score: user.minScore ?? 75,
     resume_summary: user.resumeSummary,
     targets: user.targets || {},
     include_title_keywords: user.includeTitleKeywords || [],
     exclude_title_keywords: user.excludeTitleKeywords || [],
     exclude_keywords: user.excludeKeywords || [],
+    allowed_locations: user.allowedLocations || [],
+    work_modes: user.workModes || [],
+    tailoring_notes: user.tailoringNotes || null,
     discord_webhook_url: webhookUrl,
     is_active: true,
   });
@@ -82,7 +93,6 @@ async function migrate() {
     const lines = fs.readFileSync(csvPath, 'utf8').split(/\r?\n/).filter(Boolean).slice(1);
     console.log(`4. Importing ${lines.length} matched job rows from CSV...`);
     for (const line of lines) {
-      // Basic split for standard unquoted/quoted rows
       const cols = line.match(/(".*?"|[^",]+)(?=\s*,|\s*$)/g)?.map((c) => c.replace(/^"|"$/g, '').replace(/""/g, '"')) || [];
       if (!cols[0]) continue;
       await storage.recordJob(

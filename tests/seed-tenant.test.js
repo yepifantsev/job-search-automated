@@ -7,13 +7,13 @@ describe('seedTenant CLI helper', () => {
 
   it('seeds new job IDs exclusively for the requested tenant without affecting other tenants', async () => {
     const tenants = {
-      oleg: { id: 'uuid-oleg', userId: 'oleg', targets: { greenhouse: ['rfsmart'] } },
-      sean: { id: 'uuid-sean', userId: 'sean', targets: { greenhouse: ['cloudflare'], lever: ['sectigo'] } },
+      tenant1: { id: 'uuid-tenant1', userId: 'tenant1', targets: { greenhouse: ['rfsmart'] } },
+      tenant2: { id: 'uuid-tenant2', userId: 'tenant2', targets: { greenhouse: ['cloudflare'], lever: ['acme'] } },
     };
 
     const seenByTenant = {
-      'uuid-oleg': new Set(['gh-oleg-1']),
-      'uuid-sean': new Set(['gh-cf-existing']),
+      'uuid-tenant1': new Set(['gh-tenant1-1']),
+      'uuid-tenant2': new Set(['gh-cf-existing']),
     };
 
     const bulkCalls = [];
@@ -40,7 +40,7 @@ describe('seedTenant CLI helper', () => {
           { id: 'gh-cf-new-1', title: 'Product Owner' },
         ];
       }
-      if (ats === 'lever' && slug === 'sectigo') {
+      if (ats === 'lever' && slug === 'acme') {
         return [{ id: 'lever-sec-1', title: 'Solutions Engineer' }];
       }
       throw new Error(`Unexpected fetch for ${ats}/${slug}`);
