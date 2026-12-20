@@ -47,6 +47,7 @@ export function createSupabaseStorage() {
         excludeKeywords: row.exclude_keywords || [],
         allowedLocations: row.allowed_locations || [],
         workModes: row.work_modes || [],
+        tailoringNotes: row.tailoring_notes || null,
         discordWebhookUrl: row.discord_webhook_url,
         templates: row.tenant_templates
           ? {
@@ -75,6 +76,7 @@ export function createSupabaseStorage() {
         excludeKeywords: row.exclude_keywords || [],
         allowedLocations: row.allowed_locations || [],
         workModes: row.work_modes || [],
+        tailoringNotes: row.tailoring_notes || null,
         discordWebhookUrl: row.discord_webhook_url,
         templates: row.tenant_templates
           ? {

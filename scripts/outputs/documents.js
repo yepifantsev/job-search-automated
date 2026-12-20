@@ -42,7 +42,7 @@ async function generateTailoredCopy(user, job) {
     - NEVER use em-dashes or robotic corporate buzzwords.
     - Avoid overusing lists of three items.
     - Keep the cover letter under 260 words across 2-3 short paragraphs.
-    - If 3 or more requirements match the candidate's open-source Space & Atmospheric Telemetry Dashboard project (Node.js, TypeScript, Vite, CI/CD, automated testing, hourly GitHub Actions data pipelines), explicitly highlight those matches in the cover letter.
+    ${user.tailoringNotes ? `- Candidate-Specific Tailoring Rule: ${user.tailoringNotes}` : ''}
 
     Candidate Profile: ${user.resumeSummary}
     Job Title: ${job.title} at ${job.company}
