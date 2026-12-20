@@ -22,7 +22,8 @@ async function runTailorCli() {
 
   try {
     console.log(`Storage mode: ${storage.mode}`);
-    const userIdInput = (await rl.question('Tenant userId [oleg]: ')).trim() || 'oleg';
+    const defaultUser = process.argv[2]?.trim() || 'example';
+    const userIdInput = (await rl.question(`Tenant userId [${defaultUser}]: `)).trim() || defaultUser;
     const user = await storage.getTenantByUserId(userIdInput);
 
     if (!user) {

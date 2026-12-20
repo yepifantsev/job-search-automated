@@ -18,7 +18,7 @@ describe('Application Match Tracker (CSV)', () => {
 
   it('creates a per-tenant CSV with headers on the first match', async () => {
     const result = await appendMatchToCsv(
-      'oleg',
+      'tenant1',
       {
         id: 'gh-101',
         matchedAt: '2026-12-18T12:00:00.000Z',
@@ -32,7 +32,7 @@ describe('Application Match Tracker (CSV)', () => {
     );
 
     assert.equal(result.added, 1);
-    assert.equal(result.filePath, path.join(tempDir, 'matches-oleg.csv'));
+    assert.equal(result.filePath, path.join(tempDir, 'matches-tenant1.csv'));
 
     const content = await readFile(result.filePath, 'utf8');
     const lines = content.trim().split('\n');
@@ -50,7 +50,7 @@ describe('Application Match Tracker (CSV)', () => {
 
   it('properly escapes commas, double quotes, and newlines in fields', async () => {
     await appendMatchToCsv(
-      'oleg',
+      'tenant1',
       {
         id: 'lever-202',
         matchedAt: '2026-12-18T13:00:00.000Z',
@@ -63,7 +63,7 @@ describe('Application Match Tracker (CSV)', () => {
       tempDir
     );
 
-    const content = await readFile(path.join(tempDir, 'matches-oleg.csv'), 'utf8');
+    const content = await readFile(path.join(tempDir, 'matches-tenant1.csv'), 'utf8');
     const lines = content.trim().split('\n');
 
     assert.equal(
@@ -83,11 +83,11 @@ describe('Application Match Tracker (CSV)', () => {
       url: 'https://ashbyhq.com',
     };
 
-    const firstRes = await appendMatchToCsv('oleg', firstJob, tempDir);
+    const firstRes = await appendMatchToCsv('tenant1', firstJob, tempDir);
     assert.equal(firstRes.added, 1);
 
     const secondRes = await appendMatchesToCsv(
-      'oleg',
+      'tenant1',
       [
         firstJob,
         {
@@ -105,27 +105,27 @@ describe('Application Match Tracker (CSV)', () => {
 
     assert.equal(secondRes.added, 1);
 
-    const content = await readFile(path.join(tempDir, 'matches-oleg.csv'), 'utf8');
+    const content = await readFile(path.join(tempDir, 'matches-tenant1.csv'), 'utf8');
     const lines = content.trim().split('\n');
     assert.equal(lines.length, 3);
   });
 
   it('isolates CSV files per tenant userId', async () => {
     await appendMatchToCsv(
-      'oleg',
+      'tenant1',
       { id: 'job-1', company: 'Alpha', title: 'Engineer', score: 85, source: 'greenhouse', url: 'https://example.com' },
       tempDir
     );
     await appendMatchToCsv(
-      'colleague',
+      'tenant2',
       { id: 'job-1', company: 'Alpha', title: 'Engineer', score: 80, source: 'greenhouse', url: 'https://example.com' },
       tempDir
     );
 
-    const olegCsv = await readFile(path.join(tempDir, 'matches-oleg.csv'), 'utf8');
-    const colleagueCsv = await readFile(path.join(tempDir, 'matches-colleague.csv'), 'utf8');
+    const tenant1Csv = await readFile(path.join(tempDir, 'matches-tenant1.csv'), 'utf8');
+    const tenant2Csv = await readFile(path.join(tempDir, 'matches-tenant2.csv'), 'utf8');
 
-    assert.equal(olegCsv.trim().split('\n').length, 2);
-    assert.equal(colleagueCsv.trim().split('\n').length, 2);
+    assert.equal(tenant1Csv.trim().split('\n').length, 2);
+    assert.equal(tenant2Csv.trim().split('\n').length, 2);
   });
 });
