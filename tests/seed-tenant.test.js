@@ -12,7 +12,7 @@ describe('seedTenant CLI helper', () => {
     };
 
     const seenByTenant = {
-      'uuid-tenant1': new Set(['gh-tenant1-1']),
+      'uuid-tenant1': new Set(['gh-tenant-1']),
       'uuid-tenant2': new Set(['gh-cf-existing']),
     };
 
@@ -46,7 +46,7 @@ describe('seedTenant CLI helper', () => {
       throw new Error(`Unexpected fetch for ${ats}/${slug}`);
     };
 
-    const result = await seedTenant('sean', {
+    const result = await seedTenant('tenant2', {
       storage: mockStorage,
       fetchBoardJobs: mockFetchBoardJobs,
       logger: silentLogger,
@@ -56,13 +56,13 @@ describe('seedTenant CLI helper', () => {
     assert.equal(result.seeded, 2);
     assert.equal(result.totalSeen, 3);
 
-    // Verify bulkSeedSeenJobs was called strictly for Sean's UUID
+    // Verify bulkSeedSeenJobs was called strictly for tenant2's UUID
     assert.equal(bulkCalls.length, 1);
-    assert.equal(bulkCalls[0].tenantId, 'uuid-sean');
+    assert.equal(bulkCalls[0].tenantId, 'uuid-tenant2');
     assert.deepEqual(bulkCalls[0].jobIds, ['gh-cf-new-1', 'lever-sec-1']);
 
-    // Verify Oleg's seen set remained completely untouched
-    assert.deepEqual([...seenByTenant['uuid-oleg']], ['gh-oleg-1']);
+    // Verify tenant1's seen set remained completely untouched
+    assert.deepEqual([...seenByTenant['uuid-tenant1']], ['gh-tenant-1']);
   });
 
   it('exits gracefully without crashing when the tenant is not onboarded yet', async () => {
