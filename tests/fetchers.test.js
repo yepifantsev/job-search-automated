@@ -19,6 +19,7 @@ describe('fetchBoardJobs', () => {
       ats: 'greenhouse',
       title: 'Security Engineer',
       company: 'stripe',
+      location: '',
       url: 'https://example.com',
       description: 'IAM role'
     });
@@ -71,6 +72,7 @@ describe('fetchBoardJobs', () => {
       ats: 'himalayas',
       title: 'Senior Security Engineer',
       company: 'CloudScale',
+      location: 'Remote',
       url: 'https://example.com',
       description: 'AppSec & IAM'
     });
@@ -103,6 +105,7 @@ describe('fetchBoardJobs', () => {
       ats: 'remotive',
       title: 'Lead PHP & Laravel Engineer',
       company: 'FinTech Labs',
+      location: 'Remote',
       url: 'https://remotive.com',
       description: 'Laravel & AWS'
     });

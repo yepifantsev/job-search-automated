@@ -9,6 +9,7 @@ export async function fetchLeverJobs(slug, fetchFn = fetch) {
     ats: 'lever',
     title: j.text,
     company: slug,
+    location: j.location?.name || '',
     url: j.hostedUrl,
     description: j.descriptionPlain || ''
   }));

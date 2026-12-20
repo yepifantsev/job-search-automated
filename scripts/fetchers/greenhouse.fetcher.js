@@ -9,6 +9,7 @@ export async function fetchGreenhouseJobs(slug, fetchFn = fetch) {
     ats: 'greenhouse',
     title: j.title,
     company: slug,
+    location: j.location?.name || '',
     url: j.absolute_url,
     description: j.content || ''
   }));

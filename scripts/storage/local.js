@@ -35,6 +35,8 @@ export function createLocalStorage() {
         return {
           ...user,
           filePrefix: user.filePrefix || user.userId,
+          allowedLocations: user.allowedLocations || [],
+          workModes: user.workModes || [],
           discordWebhookUrl: user.discordWebhookSecret ? process.env[user.discordWebhookSecret] : user.discordWebhookUrl,
           templates: loadTemplates(user.userId),
         };
@@ -48,6 +50,8 @@ export function createLocalStorage() {
       return {
         ...user,
         filePrefix: user.filePrefix || user.userId,
+        allowedLocations: user.allowedLocations || [],
+        workModes: user.workModes || [],
         discordWebhookUrl: user.discordWebhookSecret ? process.env[user.discordWebhookSecret] : user.discordWebhookUrl,
         templates: loadTemplates(user.userId),
       };

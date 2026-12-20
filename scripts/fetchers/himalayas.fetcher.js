@@ -11,7 +11,10 @@ export async function fetchHimalayasJobs(query = '', fetchFn = fetch) {
     id: `him-${j.guid || j.slug || j.title}`,
     ats: 'himalayas',
     title: j.title,
-    company: j.companyName || 'Unknown',
+    company: j.companyName || j.company_name || 'Unknown',
+    location: Array.isArray(j.locationRestrictions) && j.locationRestrictions.length > 0
+      ? `Remote (${j.locationRestrictions.join(', ')})`
+      : 'Remote',
     url: j.applicationLink || `https://${host}/jobs/${j.slug}`,
     description: j.description || j.excerpt || ''
   }));
