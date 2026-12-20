@@ -12,6 +12,9 @@ export async function fetchRemotiveJobs(category = 'software-dev', fetchFn = fet
     ats: 'remotive',
     title: j.title,
     company: j.company_name || 'Unknown',
+    location: j.candidate_required_location
+      ? `Remote (${j.candidate_required_location})`
+      : 'Remote',
     url: j.url,
     description: j.description || ''
   }));

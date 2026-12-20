@@ -9,6 +9,7 @@ export async function fetchAshbyJobs(slug, fetchFn = fetch) {
     ats: 'ashby',
     title: j.title,
     company: slug,
+    location: j.location?.name || '',
     url: j.jobUrl,
     description: j.descriptionPlain || ''
   }));

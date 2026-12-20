@@ -9,6 +9,7 @@
   "scripts": {
     "scan": "node --env-file-if-exists=.env scripts/run-pipeline.js",
     "tailor": "node --env-file-if-exists=.env scripts/tailor.js",
+    "seed-tenant": "node --env-file-if-exists=.env scripts/seed-tenant.js",
     "test": "node --test"
   }
 }

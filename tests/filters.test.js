@@ -1,6 +1,6 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { shouldEvaluateJob } from '../scripts/core/filters.js';
+import { shouldEvaluateJob, stripJobBoilerplate } from '../scripts/core/filters.js';
 
 const mockUser = {
   includeTitleKeywords: ['engineer', 'developer', 'security'],
@@ -32,5 +32,46 @@ describe('shouldEvaluateJob', () => {
   it('rejects descriptions matching excludeKeywords', () => {
     const job = { title: 'Security Engineer', description: 'Top secret clearance required.' };
     assert.equal(shouldEvaluateJob(job, mockUser), false);
+  });
+});
+
+describe('stripJobBoilerplate', () => {
+  it('removes trailing Equal Opportunity Employer paragraphs while keeping technical requirements', () => {
+    const raw = `We are looking for a Senior Full-Stack Engineer with TypeScript, Node.js, and PostgreSQL experience.
+Build scalable REST APIs and automated CI/CD pipelines.
+
+Intercontinental Exchange, Inc. is an Equal Opportunity Employer. All qualified applicants will receive consideration for employment without regard to legally protected characteristics.`;
+
+    const cleaned = stripJobBoilerplate(raw);
+
+    assert.equal(
+      cleaned,
+      'We are looking for a Senior Full-Stack Engineer with TypeScript, Node.js, and PostgreSQL experience.\nBuild scalable REST APIs and automated CI/CD pipelines.'
+    );
+  });
+
+  it('cuts at the earliest footer marker when multiple legal sections exist', () => {
+    const raw = `Core Stack: Vue 3, PHP 8, Docker, AWS.
+
+Reasonable Accommodation
+If you need assistance during the application process, contact HR.
+
+Equal Opportunity Employer
+We celebrate diversity and are committed to creating an inclusive environment.`;
+
+    const cleaned = stripJobBoilerplate(raw);
+
+    assert.equal(cleaned, 'Core Stack: Vue 3, PHP 8, Docker, AWS.');
+  });
+
+  it('returns the full description unchanged when no boilerplate markers are present', () => {
+    const raw = 'Senior Security Engineer working on OAuth 2.0, OIDC, and JWT services.';
+    assert.equal(stripJobBoilerplate(raw), raw);
+  });
+
+  it('handles empty or nullish input safely', () => {
+    assert.equal(stripJobBoilerplate(''), '');
+    assert.equal(stripJobBoilerplate(null), '');
+    assert.equal(stripJobBoilerplate(undefined), '');
   });
 });

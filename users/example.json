@@ -1,6 +1,8 @@
 {
   "userId": "example",
   "minScore": 75,
+  "allowedLocations": ["Austin, TX"],
+  "workModes": ["remote", "hybrid"],
   "discordWebhookSecret": "DISCORD_WEBHOOK_TENANT_1",
   "includeTitleKeywords": [
     "engineer",
