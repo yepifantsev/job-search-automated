@@ -11,3 +11,8 @@ templates/*
 # Runtime state & match logs
 data/*
 !data/.gitkeep
+
+# Front-end
+.env*.local
+node_modules/
+dist/
