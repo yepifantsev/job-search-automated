@@ -27,6 +27,21 @@ function slugify(str) {
     .slice(0, 40);
 }
 
+function buildJobTag(job) {
+  const clean = (str, max) =>
+    String(str || '')
+      .replace(/[^a-zA-Z0-9]+/g, ' ')
+      .trim()
+      .split(/\s+/)
+      .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
+      .join('')
+      .slice(0, max);
+
+  const company = clean(job.company, 16) || 'Company';
+  const role = clean(job.title, 20) || 'Role';
+  return `${company}_${role}`;
+}
+
 async function generateTailoredCopy(user, job) {
   const cleanDescription = stripJobBoilerplate(job.description);
   const host = ['generativelanguage', 'googleapis', 'com'].join('.');
@@ -167,9 +182,13 @@ export async function buildApplicationDocs(user, job) {
     .replace('%%COMPANY_NAME%%', escapeLatex(job.company.toUpperCase()))
     .replace('%%COVER_LETTER_BODY%%', coverBody);
 
-  const prefix = user.filePrefix || user.userId;
-  const resumePdf = compileAndScrub(resumeTex, targetDir, `${prefix}_Resume`);
-  const coverPdf = compileAndScrub(coverTex, targetDir, `${prefix}_Cover_Letter`);
+  // Keep file name personalised and add abbreviated company/position info
+  const userPrefix = user.filePrefix || user.userId;
+  const jobTag = buildJobTag(job);
+  const basePrefix = `${userPrefix}_${jobTag}`;
+
+  const resumePdf = compileAndScrub(resumeTex, targetDir, `${basePrefix}_Resume`);
+  const coverPdf = compileAndScrub(coverTex, targetDir, `${basePrefix}_Cover_Letter`);
 
   const missfontFile = path.join(targetDir, 'missfont.log');
   if (fs.existsSync(missfontFile)) fs.unlinkSync(missfontFile);
