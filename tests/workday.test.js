@@ -56,4 +56,20 @@ describe('fetchWorkdayJobs', () => {
     const jobs = await fetchWorkdayJobs('invalid-slug-without-pipes');
     assert.deepEqual(jobs, []);
   });
+
+  it('uses custom searchText when provided as the 4th segment of the Workday slug', async () => {
+    let capturedBody = null;
+
+    const mockFetch = async (_url, options) => {
+      if (options?.method === 'POST') {
+        capturedBody = JSON.parse(options.body);
+        return new Response(JSON.stringify({ jobPostings: [] }), { status: 200 });
+      }
+      throw new Error('Unexpected detail call');
+    };
+
+    await fetchWorkdayJobs('availity|wd1|Availity_Careers_US|product owner', mockFetch);
+    assert.equal(capturedBody.searchText, 'product owner');
+  });
+
 });

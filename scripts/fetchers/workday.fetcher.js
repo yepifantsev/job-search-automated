@@ -6,10 +6,13 @@
  * A clean string format "tenant|wdX|sitePath"
  */
 function parseWorkdaySlug(slug) {
-  const parts = String(slug || '').split('|').map((s) => s.trim()).filter(Boolean);
-  if (parts.length !== 3) return null;
-  const [tenant, shard, site] = parts;
-  return { tenant, shard, site };
+  const parts = String(slug || '').split('|').map((s) => s.trim());
+  if (parts.length < 3 || parts.length > 4) return null;
+
+  const [tenant, shard, site, query = ''] = parts;
+  if (!tenant || !shard || !site) return null;
+
+  return { tenant, shard, site, query };
 }
 
 function stripHtml(html) {
@@ -25,14 +28,15 @@ function stripHtml(html) {
     .trim();
 }
 
-export async function fetchWorkdayJobs(slug, fetchFn = fetch) {
+export async function fetchWorkdayJobs(slug, fetchFn = fetch, options = {}) {
   const parsed = parseWorkdaySlug(slug);
   if (!parsed) {
-    console.warn(`Invalid Workday slug "${slug}". Expected format: "tenant|wdX|site"`);
+    console.warn(`Invalid Workday slug "${slug}". Expected format: "tenant|wdX|site" or "tenant|wdX|site|searchText"`);
     return [];
   }
 
-  const { tenant, shard, site } = parsed;
+  const { tenant, shard, site, query } = parsed;
+  const searchText = options.searchText ?? (query || 'software engineer');
   const host = `${tenant}.${shard}.myworkdayjobs.com`;
   const baseApi = `https://${host}/wday/cxs/${tenant}/${site}`;
 
@@ -46,7 +50,7 @@ export async function fetchWorkdayJobs(slug, fetchFn = fetch) {
       appliedFacets: {},
       limit: 20,
       offset: 0,
-      searchText: 'software engineer',
+      searchText,
     }),
   });
 
