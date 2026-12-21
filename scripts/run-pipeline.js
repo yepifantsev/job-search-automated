@@ -107,6 +107,7 @@ async function processJobForTenant(user, job, seenIds, storage, stats) {
       reason: evaluation.reason,
       status: isMatch ? 'matched' : 'seen',
       matchedAt: isMatch ? new Date().toISOString() : null,
+      docsGenerated: Boolean(docs?.resumePdf && docs?.coverPdf),
     });
   }
 }

@@ -6,6 +6,7 @@ function stripHtml(html) {
     .replace(/&amp;/gi, '&')
     .replace(/&lt;/gi, '<')
     .replace(/&gt;/gi, '>')
+    .replace(/&#x2F;|&#47;/gi, '/')
     .replace(/&#x27;|&#39;|&apos;/gi, "'")
     .replace(/&quot;/gi, '"')
     .replace(/[ \t]+/g, ' ')
@@ -16,7 +17,7 @@ function parseHnHeader(text) {
   const firstLine = text.split('\n')[0] || '';
   const parts = firstLine
     .split('|')
-    .map((p) => p.trim())
+    .map((p) => p.replace(/\(\s*https?:\/\/[^)]+\)/gi, '').trim())
     .filter(Boolean);
 
   const company = (parts[0] || 'HN Startup').slice(0, 60);
@@ -24,10 +25,11 @@ function parseHnHeader(text) {
   const location =
     rest.find((p) => /remote|onsite|hybrid|usa|us|fl|az|ny|ca|sf/i.test(p)) ||
     'Remote / See Post';
-  const title =
+  const rawTitle =
     rest.find((p) =>
       /engineer|developer|architect|owner|lead|security|full.?stack|backend|frontend/i.test(p)
     ) || 'Software Engineer (HN Who is Hiring)';
+  const title = rawTitle.replace(/^\/\^?|\$?\/[gimuy]*$/g, '').trim() || 'Software Engineer';
 
   return { company, title, location };
 }

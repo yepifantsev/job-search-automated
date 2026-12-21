@@ -9,10 +9,15 @@ const TEMPLATES_DIR = path.join(__dirname, '../../templates');
 const OUTPUT_DIR = path.join(__dirname, '../../output');
 const GEMINI_API_KEY = process.env.GEMINI_API_KEY;
 
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
 function escapeLatex(text) {
   return String(text || '')
     .replace(/—/g, ', ')
     .replace(/–/g, '-')
+    .replace(/[\u2018\u2019]/g, "'")
+    .replace(/[\u201C\u201D]/g, '"')
+    .replace(/[^\x09\x0A\x0D\x20-\x7E]/g, ' ')
     .replace(/\\/g, '\\textbackslash{}')
     .replace(/([&%$#_{}])/g, '\\$1')
     .replace(/~/g, '\\textasciitilde{}')
@@ -27,6 +32,15 @@ function slugify(str) {
     .slice(0, 40);
 }
 
+function abbreviateRole(title) {
+  return String(title || '')
+    .replace(/\bSenior\b/gi, 'Sr')
+    .replace(/\bFull[\s-]?Stack\b/gi, 'FS')
+    .replace(/\bForward[\s-]?Deployed\b/gi, 'FD')
+    .replace(/\bEngineer(ing)?\b/gi, 'Eng')
+    .replace(/\bDeveloper\b/gi, 'Dev');
+}
+
 function buildJobTag(job) {
   const clean = (str, max) =>
     String(str || '')
@@ -37,12 +51,12 @@ function buildJobTag(job) {
       .join('')
       .slice(0, max);
 
-  const company = clean(job.company, 16) || 'Company';
-  const role = clean(job.title, 20) || 'Role';
-  return `${company}_${role}`;
+  const company = clean(job.company, 18) || 'Company';
+  const role = clean(abbreviateRole(job.title), 26) || 'Role';
+  return `${company}_${role}`.slice(0, 45);
 }
 
-async function generateTailoredCopy(user, job) {
+async function generateTailoredCopy(user, job, maxRetries = 4) {
   const cleanDescription = stripJobBoilerplate(job.description);
   const host = ['generativelanguage', 'googleapis', 'com'].join('.');
   const prompt = `
@@ -64,38 +78,46 @@ async function generateTailoredCopy(user, job) {
     Job Description: ${cleanDescription.slice(0, 4000)}
   `;
 
-  const res = await fetch(
-    `https://${host}/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${GEMINI_API_KEY}`,
-    {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        contents: [{ parts: [{ text: prompt }] }],
-        generationConfig: {
-          responseMimeType: 'application/json',
-          responseSchema: {
-            type: 'OBJECT',
-            properties: {
-              tailoredSummary: { type: 'STRING' },
-              coverLetterParagraphs: {
-                type: 'ARRAY',
-                items: { type: 'STRING' },
-              },
+  const url = `https://${host}/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${GEMINI_API_KEY}`;
+  const reqOptions = {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      contents: [{ parts: [{ text: prompt }] }],
+      generationConfig: {
+        responseMimeType: 'application/json',
+        responseSchema: {
+          type: 'OBJECT',
+          properties: {
+            tailoredSummary: { type: 'STRING' },
+            coverLetterParagraphs: {
+              type: 'ARRAY',
+              items: { type: 'STRING' },
             },
-            required: ['tailoredSummary', 'coverLetterParagraphs'],
           },
+          required: ['tailoredSummary', 'coverLetterParagraphs'],
         },
-      }),
+      },
+    }),
+  };
+
+  for (let attempt = 0; attempt <= maxRetries; attempt++) {
+    const res = await fetch(url, reqOptions);
+
+    if (res.ok) {
+      const data = await res.json();
+      const rawText = data.candidates?.[0]?.content?.parts?.[0]?.text || '{}';
+      return JSON.parse(rawText);
     }
-  );
 
-  if (!res.ok) {
-    throw new Error(`Gemini tailoring failed (${res.status})`);
+    const retryable = res.status === 503 || res.status === 429;
+    if (!retryable || attempt === maxRetries) {
+      throw new Error(`Gemini tailoring failed (${res.status})`);
+    }
+
+    const backoffMs = 3000 * Math.pow(2, attempt) + Math.floor(Math.random() * 1000);
+    await sleep(backoffMs);
   }
-
-  const data = await res.json();
-  const rawText = data.candidates?.[0]?.content?.parts?.[0]?.text || '{}';
-  return JSON.parse(rawText);
 }
 
 function compileAndScrub(texSource, outDir, baseName) {
@@ -107,7 +129,7 @@ function compileAndScrub(texSource, outDir, baseName) {
 
   try {
     execFileSync('pdflatex', ['-interaction=nonstopmode', '-output-directory', outDir, texPath], {
-      stdio: 'ignore'
+      stdio: 'ignore',
     });
   } catch {
     // pdflatex returns exit code 1 on minor box warnings even when PDF succeeds
@@ -182,7 +204,6 @@ export async function buildApplicationDocs(user, job) {
     .replace('%%COMPANY_NAME%%', escapeLatex(job.company.toUpperCase()))
     .replace('%%COVER_LETTER_BODY%%', coverBody);
 
-  // Keep file name personalised and add abbreviated company/position info
   const userPrefix = user.filePrefix || user.userId;
   const jobTag = buildJobTag(job);
   const basePrefix = `${userPrefix}_${jobTag}`;

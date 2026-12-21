@@ -72,7 +72,7 @@ async function loadTenantAndJobs() {
 
     const { data: jobRows, error: jobsErr } = await supabase
       .from('job_records')
-      .select('id, job_id, source, company, title, url, score, reason, status, matched_at, applied_at, notes')
+      .select('id, job_id, source, company, title, url, score, reason, status, matched_at, applied_at, notes, docs_generated')
       .neq('status', 'seen')
       .order('matched_at', { ascending: false, nullsFirst: false })
       .limit(500);
@@ -281,8 +281,17 @@ const filteredAndSortedJobs = computed(() => {
                 </td>
                 <td class="bold">{{ job.company }}</td>
                 <td>
-                  <a v-if="job.url" :href="job.url" target="_blank" rel="noopener">{{ job.title }}</a>
-                  <span v-else>{{ job.title }}</span>
+                  <div class="role-header">
+                    <a v-if="job.url" :href="job.url" target="_blank" rel="noopener">{{ job.title }}</a>
+                    <span v-else>{{ job.title }}</span>
+                    <span
+                      v-if="job.docs_generated !== null"
+                      :class="['doc-pill', job.docs_generated ? 'ready' : 'missing']"
+                      :title="job.docs_generated ? 'Tailored Resume & Cover Letter PDFs sent to Discord' : 'PDFs were not generated — run npm run tailor locally'"
+                    >
+                      {{ job.docs_generated ? '📄 PDFs' : '⚠️ No PDF' }}
+                    </span>
+                  </div>
                   <div class="reason">{{ job.reason }}</div>
                 </td>
                 <td class="nowrap">{{ (job.matched_at || '').slice(0, 10) }}</td>
@@ -386,6 +395,13 @@ const filteredAndSortedJobs = computed(() => {
   .score-pill { font-weight: 700; padding: 0.2rem 0.45rem; border-radius: 4px; font-size: 0.8rem; }
   .score-pill.high { background: #dcfce7; color: #166534; }
   .score-pill.mid { background: #dbeafe; color: #1e40af; }
+  .role-header { display: flex; flex-wrap: wrap; align-items: center; gap: 0.45rem; }
+  .doc-pill {
+    font-size: 0.72rem; font-weight: 600; padding: 0.12rem 0.45rem;
+    border-radius: 999px; white-space: nowrap;
+  }
+  .doc-pill.ready { background: #dcfce7; color: #166534; }
+  .doc-pill.missing { background: #fef3c7; color: #92400e; }
   .bold { font-weight: 600; }
   .reason { font-size: 0.8rem; color: #64748b; margin-top: 0.25rem; }
   .nowrap { white-space: nowrap; }

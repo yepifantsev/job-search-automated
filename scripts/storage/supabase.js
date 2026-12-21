@@ -118,6 +118,7 @@ export function createSupabaseStorage() {
         reason: record.reason || null,
         status: record.status || 'seen',
         matched_at: record.matchedAt || null,
+        docs_generated: Boolean(record.docsGenerated),
       };
 
       await sbFetch('job_records?on_conflict=tenant_id,job_id', {
@@ -151,7 +152,7 @@ export function createSupabaseStorage() {
       return uniqueIds.length;
     },
 
-        async listMatchedJobs(tenant, options = {}) {
+    async listMatchedJobs(tenant, options = {}) {
       const limit = options.limit || 25;
       const statusFilter = options.status
         ? `status=eq.${encodeURIComponent(options.status)}`
