@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.3.0](https://github.com/yepifantsev/job-search-automated/compare/v0.2.0...v0.3.0) (2026-12-21)
+
+### Features
+
+* add custom search text to Workday ([86d678d](https://github.com/yepifantsev/job-search-automated/commit/86d678d41616d989fd772374d1c770931ac715f6))
+* **status:** add interactive status tracker CLI and storage unit tests ([3fd94b3](https://github.com/yepifantsev/job-search-automated/commit/3fd94b311f1946c29c61c3ad3393c387704ab084))
+* **ui:** add authenticated Vue FE + GitHub Pages deploy workflow ([757fb38](https://github.com/yepifantsev/job-search-automated/commit/757fb38549d2582122a72f9122f98e7d4e66a137))
+* **ui:** add Settings and Targets editor tab with Workday URL parser ([56cabee](https://github.com/yepifantsev/job-search-automated/commit/56cabee217d958086e5071e4f0f8c0bf8e267edf))
+
 ## [0.2.0](https://github.com/yepifantsev/job-search-automated/compare/v0.1.0...v0.2.0) (2026-12-20)
 
 ### Features
