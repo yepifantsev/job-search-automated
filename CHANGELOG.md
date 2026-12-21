@@ -1,5 +1,26 @@
 # Changelog
 
+## [0.4.0](https://github.com/yepifantsev/job-search-automated/compare/v0.3.0...v0.4.0) (2026-12-21)
+
+### Features
+
+* **ui:** add standalone LaTeX templates editor tab with validation and revert ([35a2b75](https://github.com/yepifantsev/job-search-automated/commit/35a2b7514817eaae7dadeb0a52424390607cda51))
+* **ui:** cleanup of special characters on company and position names, extra column in UI to track generated PDFs, abbreviating file names ([26d229a](https://github.com/yepifantsev/job-search-automated/commit/26d229a969343778cdeb8f49c0ebfb7acaec1e37))
+
+### Bug Fixes
+
+* add throttling to workway fetcher, caching to the pipiline, to address rejected requests ([7fd1e51](https://github.com/yepifantsev/job-search-automated/commit/7fd1e518d0dc34dc06af82f61aeeca060135a98d))
+* adding visility into boards with 0 matches ([a43f592](https://github.com/yepifantsev/job-search-automated/commit/a43f592fe8128e79a564b718102113fa5fbd974a))
+* addressing slow runs by not retryin 429s and skipping details for seen jobs ([7daa203](https://github.com/yepifantsev/job-search-automated/commit/7daa2031956f1d938161cd11103ae0ccb8bbabfd))
+* adds 4.5s timeouts to stay below peak RPM ([cf0bcc6](https://github.com/yepifantsev/job-search-automated/commit/cf0bcc681bbe47423396b8a69213cdb32cd6f47e))
+* correcting docs generated flag ([4e6c6be](https://github.com/yepifantsev/job-search-automated/commit/4e6c6be126d5e494d3d876b2d72a9c8e8430456c))
+* fix to support comma separated list of filter items for HN ([ca66530](https://github.com/yepifantsev/job-search-automated/commit/ca665305f7e95a0acd7e01fdc694c96771d1320d))
+* warm up session cache ([36c815d](https://github.com/yepifantsev/job-search-automated/commit/36c815d36865fa19f428bcdce2f7c41fe5576f3e))
+
+### Code Refactoring
+
+* settings components refqactor, udpate to personalize PDF names. ([5224b84](https://github.com/yepifantsev/job-search-automated/commit/5224b8457dffed8104ad10e55f2a4dec04e8bc53))
+
 ## [0.3.0](https://github.com/yepifantsev/job-search-automated/compare/v0.2.0...v0.3.0) (2026-12-21)
 
 ### Features
