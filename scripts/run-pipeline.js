@@ -10,9 +10,23 @@ const isTestDiscord = process.env.TEST_DISCORD === 'true';
 const isTestDocs = process.env.TEST_DOCS === 'true';
 const isTestRun = isSeedOnly || isTestDiscord || isTestDocs;
 
+async function fetchBoardJobsCached(ats, slug, cache) {
+  const normalizedSlug = String(slug || '').trim();
+  const key = `${ats}:${normalizedSlug}`;
+
+  if (cache.has(key)) {
+    return cache.get(key);
+  }
+
+  const jobs = await fetchBoardJobs(ats, normalizedSlug);
+  cache.set(key, jobs);
+  return jobs;
+}
+
 async function run() {
   const storage = getStorage();
   const tenants = await storage.getActiveTenants();
+  const fetchCache = new Map();
 
   console.log(`Storage mode: ${storage.mode} | Active tenants: ${tenants.length}`);
 
@@ -22,7 +36,7 @@ async function run() {
 
     for (const [ats, slugs] of Object.entries(user.targets || {})) {
       for (const slug of slugs) {
-        const jobs = await fetchBoardJobs(ats, slug);
+        const jobs = await fetchBoardJobsCached(ats, slug, fetchCache);
 
         for (const job of jobs) {
           if (seenIds.has(job.id)) continue;
