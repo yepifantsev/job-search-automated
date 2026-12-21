@@ -150,5 +150,49 @@ export function createSupabaseStorage() {
 
       return uniqueIds.length;
     },
+
+        async listMatchedJobs(tenant, options = {}) {
+      const limit = options.limit || 25;
+      const statusFilter = options.status
+        ? `status=eq.${encodeURIComponent(options.status)}`
+        : 'status=neq.seen';
+
+      const rows = await sbFetch(
+        `job_records?tenant_id=eq.${tenant.id}&${statusFilter}&order=matched_at.desc.nullslast,id.desc&limit=${limit}`
+      );
+
+      return (rows || []).map((r) => ({
+        id: r.id,
+        jobId: r.job_id,
+        source: r.source,
+        company: r.company,
+        title: r.title,
+        url: r.url,
+        score: r.score,
+        reason: r.reason,
+        status: r.status,
+        matchedAt: r.matched_at,
+        appliedAt: r.applied_at,
+        notes: r.notes || '',
+      }));
+    },
+
+    async updateJobStatus(tenant, jobId, updates) {
+      const payload = {
+        status: updates.status,
+      };
+      if (updates.appliedAt !== undefined) payload.applied_at = updates.appliedAt;
+      if (updates.notes !== undefined) payload.notes = updates.notes;
+
+      await sbFetch(
+        `job_records?tenant_id=eq.${tenant.id}&job_id=eq.${encodeURIComponent(jobId)}`,
+        {
+          method: 'PATCH',
+          headers: { Prefer: 'return=minimal' },
+          body: JSON.stringify(payload),
+        }
+      );
+    },
+
   };
 }

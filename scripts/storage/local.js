@@ -87,5 +87,67 @@ export function createLocalStorage() {
         );
       }
     },
+
+        async listMatchedJobs(tenant, options = {}) {
+      const csvPath = path.join(DATA_DIR, `matches-${tenant.userId}.csv`);
+      if (!fs.existsSync(csvPath)) return [];
+
+      const lines = fs.readFileSync(csvPath, 'utf8').split(/\r?\n/).filter(Boolean).slice(1);
+      const jobs = lines
+        .map((line) => {
+          const cols =
+            line
+              .match(/(".*?"|[^",]+)(?=\s*,|\s*$)/g)
+              ?.map((c) => c.replace(/^"|"$/g, '').replace(/""/g, '"')) || [];
+          return {
+            jobId: cols[0] || '',
+            matchedAt: cols[1] || '',
+            score: cols[2] ? Number(cols[2]) : null,
+            company: cols[3] || '',
+            title: cols[4] || '',
+            source: cols[5] || '',
+            url: cols[6] || '',
+            status: cols[7] || 'matched',
+            appliedAt: cols[8] || null,
+            notes: cols[9] || '',
+          };
+        })
+        .filter((j) => j.jobId && (!options.status || j.status === options.status))
+        .reverse();
+
+      return jobs.slice(0, options.limit || 25);
+    },
+
+    async updateJobStatus(tenant, jobId, updates) {
+      const csvPath = path.join(DATA_DIR, `matches-${tenant.userId}.csv`);
+      if (!fs.existsSync(csvPath)) return;
+
+      const lines = fs.readFileSync(csvPath, 'utf8').split(/\r?\n/).filter(Boolean);
+      const header = lines[0];
+      const updatedLines = [header];
+
+      const escapeCsv = (val) => {
+        const s = String(val ?? '');
+        return s.includes(',') || s.includes('"') || s.includes('\n')
+          ? `"${s.replace(/"/g, '""')}"`
+          : s;
+      };
+
+      for (let i = 1; i < lines.length; i++) {
+        const cols =
+          lines[i]
+            .match(/(".*?"|[^",]+)(?=\s*,|\s*$)/g)
+            ?.map((c) => c.replace(/^"|"$/g, '').replace(/""/g, '"')) || [];
+        if (cols[0] === jobId) {
+          cols[7] = updates.status ?? cols[7];
+          if (updates.appliedAt !== undefined) cols[8] = updates.appliedAt || '';
+          if (updates.notes !== undefined) cols[9] = updates.notes || '';
+        }
+        updatedLines.push(cols.map(escapeCsv).join(','));
+      }
+
+      fs.writeFileSync(csvPath, `${updatedLines.join('\n')}\n`, 'utf8');
+    },
+
   };
 }

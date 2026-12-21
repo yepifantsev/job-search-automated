@@ -10,7 +10,8 @@
     "scan": "node --env-file-if-exists=.env scripts/run-pipeline.js",
     "tailor": "node --env-file-if-exists=.env scripts/tailor.js",
     "seed-tenant": "node --env-file-if-exists=.env scripts/seed-tenant.js",
-    "release": "npx --yes release-it",
+    "status": "node --env-file-if-exists=.env scripts/status.js",
+    "release": "npx --yes -p release-it -p @release-it/conventional-changelog release-it",
     "test": "node --test"
   }
 }
