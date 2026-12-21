@@ -75,3 +75,70 @@ We celebrate diversity and are committed to creating an inclusive environment.`;
     assert.equal(stripJobBoilerplate(undefined), '');
   });
 });
+
+describe('shouldEvaluateJob location and work mode filtering', () => {
+  const baseUser = {
+    includeTitleKeywords: ['software engineer', 'full stack'],
+    excludeTitleKeywords: [],
+    excludeKeywords: [],
+    allowedLocations: ['Jacksonville, FL'],
+    workModes: ['remote', 'hybrid', 'onsite'],
+  };
+
+  it('rejects Ashby onsite/hybrid roles in non-allowed cities like San Francisco', () => {
+    const sfOnsiteJob = {
+      title: 'Software Engineer, Full Stack',
+      location: 'San Francisco, California - OnSite',
+      description: 'Join our team in our San Francisco office.',
+    };
+
+    assert.equal(shouldEvaluateJob(sfOnsiteJob, baseUser), false);
+  });
+
+  it('rejects roles explicitly labeled Not Remote even if remote is in workModes', () => {
+    const notRemoteJob = {
+      title: 'Senior Full Stack Software Engineer',
+      location: 'San Francisco, CA (Not Remote)',
+      description: 'In-office role in SF.',
+    };
+
+    assert.equal(shouldEvaluateJob(notRemoteJob, baseUser), false);
+  });
+
+  it('allows remote roles regardless of city when remote is enabled', () => {
+    const remoteJob = {
+      title: 'Senior Full Stack Software Engineer',
+      location: 'United States - Remote',
+      description: 'Work from anywhere in the US.',
+    };
+
+    assert.equal(shouldEvaluateJob(remoteJob, baseUser), true);
+  });
+
+  it('allows onsite/hybrid roles matching allowedLocations', () => {
+    const localHybridJob = {
+      title: 'Senior Software Engineer',
+      location: 'Jacksonville, Florida - Hybrid',
+      description: 'Hybrid schedule in Jacksonville.',
+    };
+
+    assert.equal(shouldEvaluateJob(localHybridJob, baseUser), true);
+  });
+
+  it('requires remote mention in description when location is empty and workModes is remote-only', () => {
+    const remoteOnlyUser = { ...baseUser, workModes: ['remote'] };
+    const blankLocNoRemote = {
+      title: 'Senior Software Engineer',
+      location: '',
+      description: 'Join our engineering team.',
+    };
+    const blankLocWithRemote = {
+      title: 'Senior Software Engineer',
+      location: '',
+      description: 'This is a 100% remote engineering position.',
+    };
+
+    assert.equal(shouldEvaluateJob(blankLocNoRemote, remoteOnlyUser), false);
+    assert.equal(shouldEvaluateJob(blankLocWithRemote, remoteOnlyUser), true);
+  });
+});
