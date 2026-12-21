@@ -10,26 +10,30 @@ const isTestDiscord = process.env.TEST_DISCORD === 'true';
 const isTestDocs = process.env.TEST_DOCS === 'true';
 const isTestRun = isSeedOnly || isTestDiscord || isTestDocs;
 
-async function fetchBoardJobsCached(ats, slug, cache) {
+async function fetchBoardJobsCached(ats, slug, cache, seenIds) {
   const normalizedSlug = String(slug || '').trim();
   const key = `${ats}:${normalizedSlug}`;
 
   if (cache.has(key)) {
-    return cache.get(key);
+    const cachedJobs = cache.get(key);
+    // Reuse cache if all jobs are already seen by this user or already have descriptions
+    if (cachedJobs.every((j) => seenIds.has(j.id) || j.description)) {
+      return cachedJobs;
+    }
   }
 
-  const jobs = await fetchBoardJobs(ats, normalizedSlug);
+  const jobs = await fetchBoardJobs(ats, normalizedSlug, fetch, { seenIds });
   cache.set(key, jobs);
   return jobs;
 }
 
-async function collectTenantJobs(user, fetchCache, stats) {
+async function collectTenantJobs(user, fetchCache, stats, seenIds) {
   const allJobs = [];
   for (const [ats, slugs] of Object.entries(user.targets || {})) {
     stats.byAts[ats] = stats.byAts[ats] ?? 0;
 
     for (const slug of slugs) {
-      const jobs = await fetchBoardJobsCached(ats, slug, fetchCache);
+      const jobs = await fetchBoardJobsCached(ats, slug, fetchCache, seenIds);
       stats.byAts[ats] += jobs.length;
 
       if (jobs.length === 0) {
@@ -156,7 +160,7 @@ async function run() {
 
     console.log(`\n--- Scanning for tenant: ${user.userId} (seen=${seenIds.size}, seedOnly=${isSeedOnly}) ---`);
 
-    const jobs = await collectTenantJobs(user, fetchCache, stats);
+    const jobs = await collectTenantJobs(user, fetchCache, stats, seenIds);
     for (const job of jobs) {
       await processJobForTenant(user, job, seenIds, storage, stats);
     }

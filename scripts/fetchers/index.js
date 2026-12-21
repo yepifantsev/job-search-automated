@@ -14,7 +14,7 @@ const FETCHERS = {
   workday: fetchWorkdayJobs,
 };
 
-export async function fetchBoardJobs(ats, slug, fetchFn = fetch) {
+export async function fetchBoardJobs(ats, slug, fetchFn = fetch, options = {}) {
   const fetcher = FETCHERS[ats];
   if (!fetcher) {
     console.warn(`Unknown ATS provider: ${ats}`);
@@ -22,7 +22,7 @@ export async function fetchBoardJobs(ats, slug, fetchFn = fetch) {
   }
 
   try {
-    return await fetcher(slug, fetchFn);
+    return await fetcher(slug, fetchFn, options);
   } catch (err) {
     console.error(`Error fetching ${ats}/${slug}:`, err.message);
     return [];
