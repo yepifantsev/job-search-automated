@@ -55,14 +55,18 @@ export async function fetchHnJobs(slug = 'whoishiring', fetchFn = fetch) {
   const itemData = await itemRes.json();
 
   const normalizedSlug = String(slug || '').trim().toLowerCase();
-  const keywordFilter = normalizedSlug && normalizedSlug !== 'whoishiring' ? normalizedSlug : '';
+  const keywords =
+    normalizedSlug && normalizedSlug !== 'whoishiring'
+      ? normalizedSlug.split(',').map((k) => k.trim()).filter(Boolean)
+      : [];
   const results = [];
 
   for (const child of itemData.children || []) {
     if (!child.text || child.deleted || child.dead) continue;
 
     const cleanText = stripHtml(child.text);
-    if (keywordFilter && !cleanText.toLowerCase().includes(keywordFilter)) continue;
+    const lowerText = cleanText.toLowerCase();
+    if (keywords.length > 0 && !keywords.some((kw) => lowerText.includes(kw))) continue;
 
     const { company, title, location } = parseHnHeader(cleanText);
     results.push({
