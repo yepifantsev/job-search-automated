@@ -2,6 +2,7 @@ import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { fetchBoardJobs } from '../scripts/fetchers/index.js';
 import { scoreJobWithGemini } from '../scripts/core/scorer.js';
+import { fetchHnJobs } from '../scripts/fetchers/hn.fetcher.js';
 
 describe('fetchBoardJobs', () => {
   it('normalizes Greenhouse job payloads', async () => {
@@ -138,5 +139,100 @@ describe('scoreJobWithGemini', () => {
 
     assert.equal(result.score, 88);
     assert.equal(result.reason, 'Strong fit ,  matches Node and security');
+  });
+});
+
+describe('fetchHnJobs', () => {
+  const sampleSearchResponse = {
+    hits: [{ objectID: '420001', title: 'Ask HN: Who is hiring? (December 2026)' }],
+  };
+
+  const sampleThreadResponse = {
+    id: 420001,
+    children: [
+      {
+        id: 420010,
+        text: 'Acme Security | Senior Full-Stack Engineer | Remote (US) | Full-time<p>Building TypeScript &amp; Node.js security tools.</p>',
+      },
+      {
+        id: 420011,
+        text: 'Beta Labs | Product Owner | Onsite NYC<p>Leading roadmap for fintech platform.</p>',
+      },
+      {
+        id: 420012,
+        deleted: true,
+        text: 'Deleted Corp | Engineer | Remote',
+      },
+      {
+        id: 420013,
+        dead: true,
+        text: 'Dead Corp | Engineer | Remote',
+      },
+    ],
+  };
+
+  it('parses latest Who is Hiring thread comments and skips deleted/dead items', async () => {
+    const calledUrls = [];
+    const mockFetch = async (url) => {
+      calledUrls.push(url);
+      if (url.includes('/api/v1/search_by_date')) {
+        return { ok: true, json: async () => sampleSearchResponse };
+      }
+      if (url.includes('/api/v1/items/420001')) {
+        return { ok: true, json: async () => sampleThreadResponse };
+      }
+      return { ok: false, status: 404 };
+    };
+
+    const jobs = await fetchHnJobs('whoishiring', mockFetch);
+
+    assert.equal(calledUrls.length, 2);
+    assert.equal(jobs.length, 2);
+
+    assert.equal(jobs[0].id, 'hn-420010');
+    assert.equal(jobs[0].ats, 'hn');
+    assert.equal(jobs[0].company, 'Acme Security');
+    assert.equal(jobs[0].title, 'Senior Full-Stack Engineer');
+    assert.equal(jobs[0].location, 'Remote (US)');
+    assert.match(jobs[0].url, /\/item\?id=420010$/);
+    assert.equal(
+      jobs[0].description,
+      'Acme Security | Senior Full-Stack Engineer | Remote (US) | Full-time\nBuilding TypeScript & Node.js security tools.'
+    );
+
+    assert.equal(jobs[1].id, 'hn-420011');
+    assert.equal(jobs[1].company, 'Beta Labs');
+    assert.equal(jobs[1].title, 'Product Owner');
+    assert.equal(jobs[1].location, 'Onsite NYC');
+  });
+
+  it('filters comments by keyword when a custom slug is provided', async () => {
+    const mockFetch = async (url) => {
+      if (url.includes('/api/v1/search_by_date')) {
+        return { ok: true, json: async () => sampleSearchResponse };
+      }
+      return { ok: true, json: async () => sampleThreadResponse };
+    };
+
+    const jobs = await fetchHnJobs('typescript', mockFetch);
+
+    assert.equal(jobs.length, 1);
+    assert.equal(jobs[0].id, 'hn-420010');
+  });
+
+  it('returns empty array when no thread is found', async () => {
+    const mockFetch = async () => ({
+      ok: true,
+      json: async () => ({ hits: [] }),
+    });
+
+    const jobs = await fetchHnJobs('whoishiring', mockFetch);
+    assert.deepEqual(jobs, []);
+  });
+
+  it('throws on non-OK HTTP response', async () => {
+    const mockFetch = async () => ({ ok: false, status: 503 });
+
+    await assert.rejects(() => fetchHnJobs('whoishiring', mockFetch), /HN search HTTP 503/);
   });
 });

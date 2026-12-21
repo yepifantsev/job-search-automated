@@ -43,7 +43,7 @@ function buildWorkdayHeaders(origin, site, { isPost = false, session = null } = 
 
 const hostLastRequest = new Map();
 const sessionCache = new Map();
-const DEFAULT_MIN_HOST_GAP_MS = 2200;
+const DEFAULT_MIN_HOST_GAP_MS = 900;
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
@@ -202,29 +202,32 @@ export async function fetchWorkdayJobs(slug, fetchFn = fetch, options = {}) {
     const externalPath = item.externalPath;
     if (!externalPath) continue;
 
+    const reqId = item.bulletFields?.[0] || externalPath.split('/').pop();
+    const jobId = `wd-${tenant}-${reqId}`;
     let description = '';
     let location = item.locationsText || '';
-    const detailUrl = `${baseApi}${externalPath}`;
 
-    try {
-      const detailData = await fetchWorkdayJson(
-        detailUrl,
-        (session) => ({
-          method: 'GET',
-          headers: buildWorkdayHeaders(origin, site, { isPost: false, session }),
-        }),
-        { fetchFn, maxRetries, minGapMs, origin, site, warmSession }
-      );
-      const info = detailData.jobPostingInfo || {};
-      description = stripHtml(info.jobDescription || '');
-      if (info.location) location = info.location;
-    } catch {
-      // Fall back to listing metadata if detail request fails
+    if (!options.seenIds?.has(jobId)) {
+      const detailUrl = `${baseApi}${externalPath}`;
+      try {
+        const detailData = await fetchWorkdayJson(
+          detailUrl,
+          (session) => ({
+            method: 'GET',
+            headers: buildWorkdayHeaders(origin, site, { isPost: false, session }),
+          }),
+          { fetchFn, maxRetries: 0, minGapMs, origin, site, warmSession }
+        );
+        const info = detailData.jobPostingInfo || {};
+        description = stripHtml(info.jobDescription || '');
+        if (info.location) location = info.location;
+      } catch {
+        // Fall back to listing metadata if detail request fails
+      }
     }
 
-    const reqId = item.bulletFields?.[0] || externalPath.split('/').pop();
     results.push({
-      id: `wd-${tenant}-${reqId}`,
+      id: jobId,
       ats: 'workday',
       title: item.title || '',
       company: tenant.toUpperCase(),

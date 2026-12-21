@@ -4,6 +4,7 @@ import { fetchAshbyJobs } from './ashby.fetcher.js';
 import { fetchHimalayasJobs } from './himalayas.fetcher.js';
 import { fetchRemotiveJobs } from './remotive.fetcher.js';
 import { fetchWorkdayJobs } from './workday.fetcher.js';
+import { fetchHnJobs } from './hn.fetcher.js';
 
 const FETCHERS = {
   greenhouse: fetchGreenhouseJobs,
@@ -12,9 +13,10 @@ const FETCHERS = {
   himalayas: fetchHimalayasJobs,
   remotive: fetchRemotiveJobs,
   workday: fetchWorkdayJobs,
+  hn: fetchHnJobs,
 };
 
-export async function fetchBoardJobs(ats, slug, fetchFn = fetch) {
+export async function fetchBoardJobs(ats, slug, fetchFn = fetch, options = {}) {
   const fetcher = FETCHERS[ats];
   if (!fetcher) {
     console.warn(`Unknown ATS provider: ${ats}`);
@@ -22,7 +24,7 @@ export async function fetchBoardJobs(ats, slug, fetchFn = fetch) {
   }
 
   try {
-    return await fetcher(slug, fetchFn);
+    return await fetcher(slug, fetchFn, options);
   } catch (err) {
     console.error(`Error fetching ${ats}/${slug}:`, err.message);
     return [];
