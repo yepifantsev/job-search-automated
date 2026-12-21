@@ -83,11 +83,11 @@ async function processJobForTenant(user, job, seenIds, storage, stats) {
   console.log(`[${evaluation.score}%] ${job.company} - ${job.title}: ${evaluation.reason}`);
 
   const isMatch = evaluation.score >= user.minScore;
+  let docs = null;
 
   if (isMatch) {
     stats.matched++;
     console.log(`   >>> MATCH! Generating PDFs & sending Discord alert...`);
-    let docs = null;
     try {
       docs = await buildApplicationDocs(user, job);
     } catch (docErr) {
@@ -107,7 +107,7 @@ async function processJobForTenant(user, job, seenIds, storage, stats) {
       reason: evaluation.reason,
       status: isMatch ? 'matched' : 'seen',
       matchedAt: isMatch ? new Date().toISOString() : null,
-      docsGenerated: Boolean(docs?.resumePdf && docs?.coverPdf),
+      docsGenerated: isMatch ? Boolean(docs?.resumePdf && docs?.coverPdf) : null,
     });
   }
 }
