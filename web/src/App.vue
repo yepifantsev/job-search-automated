@@ -1,6 +1,7 @@
 <script setup>
 import { ref, computed, onMounted } from 'vue';
 import { supabase } from './lib/supabase.js';
+import SettingsTab from './components/SettingsTab.vue';
 
 const session = ref(null);
 const authLoading = ref(true);
@@ -17,6 +18,8 @@ const statusFilter = ref('all');
 const searchQuery = ref('');
 const sortBy = ref('matched_at');
 const sortDir = ref('desc');
+
+const activeView = ref('matches');
 
 const STATUS_OPTIONS = ['matched', 'applied', 'interview', 'rejected', 'skipped'];
 
@@ -188,98 +191,120 @@ const filteredAndSortedJobs = computed(() => {
           <span v-if="tenant" class="badge">Tenant: {{ tenant.user_id }}</span>
         </div>
         <div class="actions">
-          <button @click="loadTenantAndJobs" class="btn-secondary" :disabled="loadingJobs">
+          <button
+            :class="['tab', { active: activeView === 'matches' }]"
+            @click="activeView = 'matches'"
+          >
+            Matches
+          </button>
+          <button
+            :class="['tab', { active: activeView === 'settings' }]"
+            @click="activeView = 'settings'"
+          >
+            Settings & Targets
+          </button>
+          <button
+            v-if="activeView === 'matches'"
+            @click="loadTenantAndJobs"
+            class="btn-secondary"
+            :disabled="loadingJobs"
+          >
             {{ loadingJobs ? 'Refreshing...' : 'Refresh' }}
           </button>
           <button @click="handleLogout" class="btn-secondary">Sign Out</button>
         </div>
       </header>
 
-      <!-- Filter Tabs & Search -->
-      <div class="toolbar">
-        <div class="tabs">
-          <button
-            v-for="tab in ['all', ...STATUS_OPTIONS]"
-            :key="tab"
-            :class="['tab', { active: statusFilter === tab }]"
-            @click="statusFilter = tab"
-          >
-            {{ tab.toUpperCase() }} ({{ statusCounts[tab] || 0 }})
-          </button>
+      <template v-if="activeView === 'matches'">
+        <!-- Filter Tabs & Search -->
+        <div class="toolbar">
+          <div class="tabs">
+            <button
+              v-for="tab in ['all', ...STATUS_OPTIONS]"
+              :key="tab"
+              :class="['tab', { active: statusFilter === tab }]"
+              @click="statusFilter = tab"
+            >
+              {{ tab.toUpperCase() }} ({{ statusCounts[tab] || 0 }})
+            </button>
+          </div>
+          <input
+            v-model="searchQuery"
+            type="search"
+            placeholder="Search company, title, reason, or notes..."
+            class="search-input"
+          />
         </div>
-        <input
-          v-model="searchQuery"
-          type="search"
-          placeholder="Search company, title, reason, or notes..."
-          class="search-input"
-        />
-      </div>
 
-      <!-- Matches Table -->
-      <div class="table-wrap">
-        <table>
-          <thead>
-            <tr>
-              <th @click="toggleSort('score')" class="sortable">
-                Score {{ sortBy === 'score' ? (sortDir === 'asc' ? '▲' : '▼') : '' }}
-              </th>
-              <th @click="toggleSort('company')" class="sortable">
-                Company {{ sortBy === 'company' ? (sortDir === 'asc' ? '▲' : '▼') : '' }}
-              </th>
-              <th @click="toggleSort('title')" class="sortable">
-                Role {{ sortBy === 'title' ? (sortDir === 'asc' ? '▲' : '▼') : '' }}
-              </th>
-              <th @click="toggleSort('matched_at')" class="sortable">
-                Matched {{ sortBy === 'matched_at' ? (sortDir === 'asc' ? '▲' : '▼') : '' }}
-              </th>
-              <th @click="toggleSort('status')" class="sortable">
-                Status {{ sortBy === 'status' ? (sortDir === 'asc' ? '▲' : '▼') : '' }}
-              </th>
-              <th>Notes</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr v-if="filteredAndSortedJobs.length === 0">
-              <td colspan="6" class="empty">No job matches found for the current filter.</td>
-            </tr>
-            <tr v-for="job in filteredAndSortedJobs" :key="job.id">
-              <td>
-                <span :class="['score-pill', job.score >= 90 ? 'high' : 'mid']">
-                  {{ job.score ?? '--' }}%
-                </span>
-              </td>
-              <td class="bold">{{ job.company }}</td>
-              <td>
-                <a v-if="job.url" :href="job.url" target="_blank" rel="noopener">{{ job.title }}</a>
-                <span v-else>{{ job.title }}</span>
-                <div class="reason">{{ job.reason }}</div>
-              </td>
-              <td class="nowrap">{{ (job.matched_at || '').slice(0, 10) }}</td>
-              <td>
-                <select
-                  :value="job.status"
-                  :disabled="savingId === job.id"
-                  @change="updateStatus(job, $event.target.value)"
-                >
-                  <option v-for="st in STATUS_OPTIONS" :key="st" :value="st">
-                    {{ st }}
-                  </option>
-                </select>
-              </td>
-              <td>
-                <input
-                  v-model="job.notes"
-                  type="text"
-                  placeholder="Add note..."
-                  class="notes-input"
-                  @blur="saveNotes(job)"
-                  @keyup.enter="$event.target.blur()"
-                />
-              </td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
+        <!-- Matches Table -->
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th @click="toggleSort('score')" class="sortable">
+                  Score {{ sortBy === 'score' ? (sortDir === 'asc' ? '▲' : '▼') : '' }}
+                </th>
+                <th @click="toggleSort('company')" class="sortable">
+                  Company {{ sortBy === 'company' ? (sortDir === 'asc' ? '▲' : '▼') : '' }}
+                </th>
+                <th @click="toggleSort('title')" class="sortable">
+                  Role {{ sortBy === 'title' ? (sortDir === 'asc' ? '▲' : '▼') : '' }}
+                </th>
+                <th @click="toggleSort('matched_at')" class="sortable">
+                  Matched {{ sortBy === 'matched_at' ? (sortDir === 'asc' ? '▲' : '▼') : '' }}
+                </th>
+                <th @click="toggleSort('status')" class="sortable">
+                  Status {{ sortBy === 'status' ? (sortDir === 'asc' ? '▲' : '▼') : '' }}
+                </th>
+                <th>Notes</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr v-if="filteredAndSortedJobs.length === 0">
+                <td colspan="6" class="empty">No job matches found for the current filter.</td>
+              </tr>
+              <tr v-for="job in filteredAndSortedJobs" :key="job.id">
+                <td>
+                  <span :class="['score-pill', job.score >= 90 ? 'high' : 'mid']">
+                    {{ job.score ?? '--' }}%
+                  </span>
+                </td>
+                <td class="bold">{{ job.company }}</td>
+                <td>
+                  <a v-if="job.url" :href="job.url" target="_blank" rel="noopener">{{ job.title }}</a>
+                  <span v-else>{{ job.title }}</span>
+                  <div class="reason">{{ job.reason }}</div>
+                </td>
+                <td class="nowrap">{{ (job.matched_at || '').slice(0, 10) }}</td>
+                <td>
+                  <select
+                    :value="job.status"
+                    :disabled="savingId === job.id"
+                    @change="updateStatus(job, $event.target.value)"
+                  >
+                    <option v-for="st in STATUS_OPTIONS" :key="st" :value="st">
+                      {{ st }}
+                    </option>
+                  </select>
+                </td>
+                <td>
+                  <input
+                    v-model="job.notes"
+                    type="text"
+                    placeholder="Add note..."
+                    class="notes-input"
+                    @blur="saveNotes(job)"
+                    @keyup.enter="$event.target.blur()"
+                  />
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </template>
+
+      <SettingsTab v-else @updated="loadTenantAndJobs" />
+
     </section>
   </main>
 </template>
