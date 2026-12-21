@@ -71,7 +71,7 @@ async function processJobForTenant(user, job, seenIds, storage, stats) {
   }
 
   const evaluation = await scoreJobWithGemini(job, user.resumeSummary);
-  await sleep(2000);
+  await sleep(4500);
 
   if (evaluation.error) {
     stats.errors++;
@@ -89,6 +89,7 @@ async function processJobForTenant(user, job, seenIds, storage, stats) {
     stats.matched++;
     console.log(`   >>> MATCH! Generating PDFs & sending Discord alert...`);
     try {
+      await sleep(4500);
       docs = await buildApplicationDocs(user, job);
     } catch (docErr) {
       console.error(`   [!] Document generation failed:`, docErr.message);
