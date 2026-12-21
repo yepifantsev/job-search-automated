@@ -75,7 +75,9 @@ function matchesLocationAndMode(job, user) {
   const normalizedTitle = String(job.title || '').toLowerCase();
   const combined = `${normalizedLoc} ${normalizedTitle}`;
 
-  const isRemoteJob = /\bremote\b/.test(combined);
+  const explicitlyNotRemote = /\b(not|non)[\s-]?remote\b/.test(combined);
+  const isRemoteJob = !explicitlyNotRemote && /\bremote\b/.test(combined);
+
   if (isRemoteJob && workModes.includes('remote')) {
     return true;
   }
@@ -90,7 +92,12 @@ function matchesLocationAndMode(job, user) {
     }
   }
 
-  if (!normalizedLoc) return true;
+  if (!normalizedLoc) {
+    if (workModes.length === 1 && workModes[0] === 'remote') {
+      return /\bremote\b/i.test(job.description || '');
+    }
+    return true;
+  }
 
   return false;
 }

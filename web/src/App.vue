@@ -273,7 +273,11 @@ const filteredAndSortedJobs = computed(() => {
               <tr v-if="filteredAndSortedJobs.length === 0">
                 <td colspan="6" class="empty">No job matches found for the current filter.</td>
               </tr>
-              <tr v-for="job in filteredAndSortedJobs" :key="job.id">
+              <tr
+                v-for="job in filteredAndSortedJobs"
+                :key="job.id"
+                :class="`row-${job.status}`"
+              >
                 <td>
                   <span :class="['score-pill', job.score >= 90 ? 'high' : 'mid']">
                     {{ job.score ?? '--' }}%
@@ -407,4 +411,9 @@ const filteredAndSortedJobs = computed(() => {
   .nowrap { white-space: nowrap; }
   .notes-input { width: 100%; min-width: 150px; padding: 0.35rem 0.5rem; border: 1px solid #cbd5e1; border-radius: 4px; }
   .empty { text-align: center; color: #64748b; padding: 2rem; }
+  tr.row-matched { background-color: transparent; }
+  tr.row-skipped { background-color: #f1f5f9; color: #64748b; }
+  tr.row-rejected { background-color: #fee2e2; }
+  tr.row-applied { background-color: #dcfce7; }
+  tr.row-interview { background-color: #dbeafe; }
 </style>

@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { fetchBoardJobs } from '../scripts/fetchers/index.js';
 import { scoreJobWithGemini } from '../scripts/core/scorer.js';
 import { fetchHnJobs } from '../scripts/fetchers/hn.fetcher.js';
+import { fetchAshbyJobs } from '../scripts/fetchers/ashby.fetcher.js';
 
 describe('fetchBoardJobs', () => {
   it('normalizes Greenhouse job payloads', async () => {
@@ -234,5 +235,48 @@ describe('fetchHnJobs', () => {
     const mockFetch = async () => ({ ok: false, status: 503 });
 
     await assert.rejects(() => fetchHnJobs('whoishiring', mockFetch), /HN search HTTP 503/);
+  });
+});
+
+describe('fetchAshbyJobs', () => {
+  it('parses string locations and appends workplaceType or Remote', async () => {
+    const mockFetch = async () => ({
+      ok: true,
+      json: async () => ({
+        jobs: [
+          {
+            id: '101',
+            title: 'Senior Full Stack Engineer',
+            location: 'San Francisco, California',
+            workplaceType: 'OnSite',
+            isRemote: false,
+            jobUrl: 'https://ashbyhq.com',
+            descriptionPlain: 'Build fintech APIs.',
+          },
+          {
+            id: '102',
+            title: 'Staff Backend Engineer',
+            location: 'United States',
+            isRemote: true,
+            jobUrl: 'https://ashbyhq.com',
+            descriptionPlain: 'Remote role.',
+          },
+        ],
+      }),
+    });
+
+    const jobs = await fetchAshbyJobs('plaid', mockFetch);
+
+    assert.equal(jobs.length, 2);
+    assert.equal(jobs[0].id, 'ash-plaid-101');
+    assert.equal(jobs[0].location, 'San Francisco, California - OnSite');
+    assert.equal(jobs[1].location, 'United States - Remote');
+  });
+
+  it('returns an empty array when the board request fails', async () => {
+    const mockFetch = async () => ({ ok: false, status: 404 });
+
+    const jobs = await fetchAshbyJobs('unknown-board', mockFetch);
+    assert.deepEqual(jobs, []);
   });
 });

@@ -1,6 +1,7 @@
 # Environment & local builds
 .env
 output/
+.DS_Store
 
 # Private tenant configs & templates (keep example files tracked)
 users/*
