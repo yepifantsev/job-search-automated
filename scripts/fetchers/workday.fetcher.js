@@ -15,7 +15,10 @@ function parseWorkdaySlug(slug) {
   return { tenant, shard, site, query };
 }
 
-function buildWorkdayHeaders(origin, site, isPost = false) {
+const USER_AGENT =
+  'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.0.1 Safari/605.1.15';
+
+function buildWorkdayHeaders(origin, site, { isPost = false, session = null } = {}) {
   const headers = {
     Accept: 'application/json',
     'Accept-Language': 'en-US,en;q=0.9',
@@ -24,16 +27,22 @@ function buildWorkdayHeaders(origin, site, isPost = false) {
     'Sec-Fetch-Dest': 'empty',
     'Sec-Fetch-Mode': 'cors',
     'Sec-Fetch-Site': 'same-origin',
-    'User-Agent':
-      'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.0.1 Safari/605.1.15',
+    'User-Agent': USER_AGENT,
   };
   if (isPost) {
     headers['Content-Type'] = 'application/json';
+  }
+  if (session?.cookieHeader) {
+    headers.Cookie = session.cookieHeader;
+  }
+  if (session?.csrfToken) {
+    headers['X-Calypso-Csrf-Token'] = session.csrfToken;
   }
   return headers;
 }
 
 const hostLastRequest = new Map();
+const sessionCache = new Map();
 const DEFAULT_MIN_HOST_GAP_MS = 2200;
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -48,13 +57,70 @@ async function throttleHost(host, minGapMs = DEFAULT_MIN_HOST_GAP_MS) {
   hostLastRequest.set(host, Date.now());
 }
 
-async function fetchWorkdayJson(url, reqOptions = {}, { fetchFn = fetch, maxRetries = 3, minGapMs = DEFAULT_MIN_HOST_GAP_MS } = {}) {
+async function initWorkdaySession(origin, site, { fetchFn = fetch, minGapMs = DEFAULT_MIN_HOST_GAP_MS } = {}) {
+  const { host } = new URL(origin);
+  await throttleHost(host, minGapMs);
+
+  const res = await fetchFn(`${origin}/${site}`, {
+    method: 'GET',
+    headers: {
+      Accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
+      'Accept-Language': 'en-US,en;q=0.9',
+      'Sec-Fetch-Dest': 'document',
+      'Sec-Fetch-Mode': 'navigate',
+      'Sec-Fetch-Site': 'none',
+      'User-Agent': USER_AGENT,
+    },
+  });
+
+  const setCookies =
+    typeof res.headers?.getSetCookie === 'function'
+      ? res.headers.getSetCookie()
+      : res.headers?.get?.('set-cookie')
+        ? [res.headers.get('set-cookie')]
+        : [];
+
+  const cookiePairs = setCookies.map((c) => c.split(';')[0].trim()).filter(Boolean);
+  const csrfEntry = cookiePairs.find((c) => c.startsWith('CALYPSO_CSRF_TOKEN='));
+  const csrfToken = csrfEntry ? decodeURIComponent(csrfEntry.slice('CALYPSO_CSRF_TOKEN='.length)) : '';
+
+  return {
+    cookieHeader: cookiePairs.join('; '),
+    csrfToken,
+  };
+}
+
+async function getWorkdaySession(origin, site, { fetchFn = fetch, minGapMs = DEFAULT_MIN_HOST_GAP_MS, forceRefresh = false } = {}) {
+  const cacheKey = `${origin}/${site}`;
+  if (!forceRefresh && sessionCache.has(cacheKey)) {
+    return sessionCache.get(cacheKey);
+  }
+
+  try {
+    const session = await initWorkdaySession(origin, site, { fetchFn, minGapMs });
+    sessionCache.set(cacheKey, session);
+    return session;
+  } catch {
+    return null;
+  }
+}
+
+async function fetchWorkdayJson(
+  url,
+  buildReqOptions,
+  { fetchFn = fetch, maxRetries = 3, minGapMs = DEFAULT_MIN_HOST_GAP_MS, origin = '', site = '', warmSession = false } = {}
+) {
   const { host } = new URL(url);
 
   for (let attempt = 0; attempt <= maxRetries; attempt++) {
+    const session =
+      warmSession && origin && site
+        ? await getWorkdaySession(origin, site, { fetchFn, minGapMs, forceRefresh: attempt > 0 })
+        : null;
+
     await throttleHost(host, minGapMs);
 
-    const res = await fetchFn(url, reqOptions);
+    const res = await fetchFn(url, buildReqOptions(session));
     if (res.ok) return res.json();
 
     const retryable = res.status === 429 || res.status === 503;
@@ -65,9 +131,10 @@ async function fetchWorkdayJson(url, reqOptions = {}, { fetchFn = fetch, maxRetr
     }
 
     const retryAfterSec = Number(res.headers?.get?.('retry-after'));
-    const backoffMs = Number.isFinite(retryAfterSec) && retryAfterSec > 0
-      ? retryAfterSec * 1000
-      : 4000 * Math.pow(2, attempt) + Math.floor(Math.random() * 1500);
+    const backoffMs =
+      Number.isFinite(retryAfterSec) && retryAfterSec > 0
+        ? retryAfterSec * 1000
+        : 4000 * Math.pow(2, attempt) + Math.floor(Math.random() * 1500);
 
     await sleep(backoffMs);
   }
@@ -96,8 +163,10 @@ export async function fetchWorkdayJobs(slug, fetchFn = fetch, options = {}) {
   const { tenant, shard, site, query } = parsed;
   const searchText = options.searchText ?? (query || 'software engineer');
   const limit = options.limit ?? 20;
-  const minGapMs = options.throttleMs ?? (fetchFn === fetch ? DEFAULT_MIN_HOST_GAP_MS : 0);
-  const maxRetries = options.maxRetries ?? (fetchFn === fetch ? 3 : 0);
+  const isLiveFetch = fetchFn === fetch;
+  const minGapMs = options.throttleMs ?? (isLiveFetch ? DEFAULT_MIN_HOST_GAP_MS : 0);
+  const maxRetries = options.maxRetries ?? (isLiveFetch ? 3 : 0);
+  const warmSession = options.warmSession ?? isLiveFetch;
 
   const host = `${tenant}.${shard}.myworkdayjobs.com`;
   const origin = `https://${host}`;
@@ -114,12 +183,12 @@ export async function fetchWorkdayJobs(slug, fetchFn = fetch, options = {}) {
   try {
     listData = await fetchWorkdayJson(
       listUrl,
-      {
+      (session) => ({
         method: 'POST',
-        headers: buildWorkdayHeaders(origin, site, true),
+        headers: buildWorkdayHeaders(origin, site, { isPost: true, session }),
         body: JSON.stringify(payload),
-      },
-      { fetchFn, maxRetries, minGapMs }
+      }),
+      { fetchFn, maxRetries, minGapMs, origin, site, warmSession }
     );
   } catch (err) {
     console.warn(`Workday list fetch failed for ${slug} (${err.status ?? err.message})`);
@@ -140,11 +209,11 @@ export async function fetchWorkdayJobs(slug, fetchFn = fetch, options = {}) {
     try {
       const detailData = await fetchWorkdayJson(
         detailUrl,
-        {
+        (session) => ({
           method: 'GET',
-          headers: buildWorkdayHeaders(origin, site, false),
-        },
-        { fetchFn, maxRetries, minGapMs }
+          headers: buildWorkdayHeaders(origin, site, { isPost: false, session }),
+        }),
+        { fetchFn, maxRetries, minGapMs, origin, site, warmSession }
       );
       const info = detailData.jobPostingInfo || {};
       description = stripHtml(info.jobDescription || '');
