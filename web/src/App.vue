@@ -2,6 +2,7 @@
 import { ref, computed, onMounted } from 'vue';
 import { supabase } from './lib/supabase.js';
 import SettingsTab from './components/SettingsTab.vue';
+import TemplatesEditor from './components/TemplatesEditor.vue';
 
 const session = ref(null);
 const authLoading = ref(true);
@@ -201,15 +202,14 @@ const filteredAndSortedJobs = computed(() => {
             :class="['tab', { active: activeView === 'settings' }]"
             @click="activeView = 'settings'"
           >
-            Settings & Targets
+            Settings &amp; Targets
           </button>
           <button
-            v-if="activeView === 'matches'"
-            @click="loadTenantAndJobs"
-            class="btn-secondary"
-            :disabled="loadingJobs"
+            v-if="tenant"
+            :class="['tab', { active: activeView === 'templates' }]"
+            @click="activeView = 'templates'"
           >
-            {{ loadingJobs ? 'Refreshing...' : 'Refresh' }}
+            Templates
           </button>
           <button @click="handleLogout" class="btn-secondary">Sign Out</button>
         </div>
@@ -228,12 +228,22 @@ const filteredAndSortedJobs = computed(() => {
               {{ tab.toUpperCase() }} ({{ statusCounts[tab] || 0 }})
             </button>
           </div>
-          <input
-            v-model="searchQuery"
-            type="search"
-            placeholder="Search company, title, reason, or notes..."
-            class="search-input"
-          />
+          <div class="toolbar-right">
+            <input
+              v-model="searchQuery"
+              type="search"
+              placeholder="Search company, title, reason, or notes..."
+              class="search-input"
+            />
+            <button
+              type="button"
+              class="btn-secondary"
+              :disabled="loadingJobs"
+              @click="loadTenantAndJobs"
+            >
+              {{ loadingJobs ? 'Refreshing...' : 'Refresh' }}
+            </button>
+          </div>
         </div>
 
         <!-- Matches Table -->
@@ -302,8 +312,10 @@ const filteredAndSortedJobs = computed(() => {
           </table>
         </div>
       </template>
-
-      <SettingsTab v-else @updated="loadTenantAndJobs" />
+      
+      <SettingsTab v-else-if="activeView === 'settings'" @updated="loadTenantAndJobs" />
+      
+      <TemplatesEditor v-else-if="activeView === 'templates' && tenant" :tenant-id="tenant.id" />
 
     </section>
   </main>
@@ -355,6 +367,7 @@ const filteredAndSortedJobs = computed(() => {
     border-radius: 6px; cursor: pointer;
   }
   .toolbar { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.75rem; margin-bottom: 1rem; }
+  .toolbar-right { display: flex; gap: 0.5rem; align-items: center; }
   .tabs { display: flex; flex-wrap: wrap; gap: 0.4rem; }
   .tab {
     padding: 0.4rem 0.75rem; border: 1px solid #cbd5e1; background: #fff;
