@@ -141,4 +141,46 @@ describe('shouldEvaluateJob location and work mode filtering', () => {
     assert.equal(shouldEvaluateJob(blankLocNoRemote, remoteOnlyUser), false);
     assert.equal(shouldEvaluateJob(blankLocWithRemote, remoteOnlyUser), true);
   });
+
+  it('rejects Hybrid roles in non-allowed cities or countries like Vienna or London', () => {
+    const viennaHybrid = {
+      title: 'Senior Full Stack Engineer',
+      location: 'Vienna, Austria - Hybrid',
+      description: 'Hybrid role in our Vienna office.',
+    };
+    const londonHybrid = {
+      title: 'Senior Software Engineer',
+      location: 'United Kingdom - London Local - Hybrid',
+      description: 'Hybrid role in London.',
+    };
+
+    assert.equal(shouldEvaluateJob(viennaHybrid, baseUser), false);
+    assert.equal(shouldEvaluateJob(londonHybrid, baseUser), false);
+  });
+
+  it('rejects Hybrid out-of-state roles even if the title mentions Remote', () => {
+    const nycHybridWithRemoteTitle = {
+      title: 'Full Stack Engineer (Remote)',
+      location: 'New York City Office - Hybrid',
+      description: 'Flexible hybrid schedule in NYC.',
+    };
+    const sfHqHybrid = {
+      title: 'Senior Full Stack Software Engineer',
+      location: 'San Francisco HQ - Hybrid',
+      description: 'Hybrid in San Francisco.',
+    };
+
+    assert.equal(shouldEvaluateJob(nycHybridWithRemoteTitle, baseUser), false);
+    assert.equal(shouldEvaluateJob(sfHqHybrid, baseUser), false);
+  });
+
+  it('allows Hybrid roles located in allowedLocations', () => {
+    const jacksonvilleHybrid = {
+      title: 'Senior Full Stack Engineer',
+      location: 'Jacksonville, FL - Hybrid',
+      description: 'Hybrid schedule in Jacksonville.',
+    };
+
+    assert.equal(shouldEvaluateJob(jacksonvilleHybrid, baseUser), true);
+  });
 });

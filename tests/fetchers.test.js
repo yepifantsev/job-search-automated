@@ -4,6 +4,8 @@ import { fetchBoardJobs } from '../scripts/fetchers/index.js';
 import { scoreJobWithGemini } from '../scripts/core/scorer.js';
 import { fetchHnJobs } from '../scripts/fetchers/hn.fetcher.js';
 import { fetchAshbyJobs } from '../scripts/fetchers/ashby.fetcher.js';
+import { fetchLeverJobs } from '../scripts/fetchers/lever.fetcher.js';
+import { fetchGreenhouseJobs } from '../scripts/fetchers/greenhouse.fetcher.js';
 
 describe('fetchBoardJobs', () => {
   it('normalizes Greenhouse job payloads', async () => {
@@ -278,5 +280,92 @@ describe('fetchAshbyJobs', () => {
 
     const jobs = await fetchAshbyJobs('unknown-board', mockFetch);
     assert.deepEqual(jobs, []);
+  });
+
+  it('prefers workplaceType Hybrid over isRemote true so hybrid office roles are not mislabeled Remote', async () => {
+    const mockFetch = async () => ({
+      ok: true,
+      json: async () => ({
+        jobs: [
+          {
+            id: '103',
+            title: 'Senior Full Stack Engineer',
+            location: 'Vienna, Austria',
+            workplaceType: 'Hybrid',
+            isRemote: true,
+            jobUrl: 'https://ashbyhq.com',
+            descriptionPlain: 'Hybrid schedule in Vienna.',
+          },
+          {
+            id: '104',
+            title: 'Staff Full Stack Engineer',
+            location: 'New York City Office',
+            workplaceType: 'Hybrid',
+            isRemote: true,
+            jobUrl: 'https://ashbyhq.com',
+            descriptionPlain: 'Hybrid schedule in NYC.',
+          },
+        ],
+      }),
+    });
+
+    const jobs = await fetchAshbyJobs('example', mockFetch);
+
+    assert.equal(jobs.length, 2);
+    assert.equal(jobs[0].location, 'Vienna, Austria - Hybrid');
+    assert.equal(jobs[1].location, 'New York City Office - Hybrid');
+  });
+});
+
+describe('fetchLeverJobs', () => {
+  it('extracts categories.location and appends workplaceType', async () => {
+    const mockFetch = async () => ({
+      ok: true,
+      json: async () => [
+        {
+          id: 'lv-1',
+          text: 'Senior Full Stack Engineer',
+          categories: { location: 'New York, NY' },
+          workplaceType: 'hybrid',
+          hostedUrl: 'https://lever.co',
+          descriptionPlain: 'Hybrid role in NYC.',
+        },
+        {
+          id: 'lv-2',
+          text: 'Backend Engineer',
+          categories: { location: 'United States' },
+          workplaceType: 'unspecified',
+          hostedUrl: 'https://lever.co',
+          descriptionPlain: 'Backend role.',
+        },
+      ],
+    });
+
+    const jobs = await fetchLeverJobs('example', mockFetch);
+    assert.equal(jobs[0].location, 'New York, NY - hybrid');
+    assert.equal(jobs[1].location, 'United States');
+  });
+});
+
+describe('fetchGreenhouseJobs', () => {
+  it('appends Workplace Type metadata to location.name when present', async () => {
+    const mockFetch = async () => ({
+      ok: true,
+      json: async () => ({
+        jobs: [
+          {
+            id: 501,
+            title: 'Senior Software Engineer',
+            location: { name: 'San Francisco, CA' },
+            metadata: [{ name: 'Workplace Type', value: 'Hybrid' }],
+            absolute_url: 'https://greenhouse.io',
+            content: 'Hybrid schedule in SF.',
+          },
+        ],
+      }),
+    });
+
+    const jobs = await fetchGreenhouseJobs('example', mockFetch);
+    assert.equal(jobs[0].location, 'San Francisco, CA - Hybrid');
   });
 });
