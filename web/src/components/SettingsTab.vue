@@ -5,6 +5,10 @@ import TargetsSection from './settings/TargetsSection.vue';
 import FiltersSection from './settings/FiltersSection.vue';
 import ProfileSection from './settings/ProfileSection.vue';
 
+const props = defineProps({
+  mode: { type: String, default: 'settings' },
+});
+
 const emit = defineEmits(['updated']);
 
 const loading = ref(true);
@@ -128,27 +132,34 @@ async function saveSettings() {
     <div v-if="errorMsg" class="alert error">{{ errorMsg }}</div>
     <div v-if="message" class="alert success">{{ message }}</div>
 
-    <section class="card">
-      <h2>General &amp; Notifications</h2>
-      <div class="row-3">
-        <label>
-          PDF Filename Prefix
-          <input v-model="form.file_prefix" type="text" placeholder="Jane_Doe" />
-        </label>
-        <label>
-          Minimum Match Score (%)
-          <input v-model.number="form.min_score" type="number" min="0" max="100" />
-        </label>
-        <label>
-          Discord Webhook URL
-          <input v-model="form.discord_webhook_url" type="url" placeholder="https://discord.com..." />
-        </label>
-      </div>
-    </section>
+    <template v-if="props.mode === 'settings'">
+      <section class="card">
+        <h2>General &amp; Notifications</h2>
+        <div class="row-3">
+          <label>
+            PDF Filename Prefix
+            <input v-model="form.file_prefix" type="text" placeholder="Jane_Doe" />
+          </label>
+          <label>
+            Minimum Match Score (%)
+            <input v-model.number="form.min_score" type="number" min="0" max="100" />
+          </label>
+          <label>
+            Discord Webhook URL
+            <input v-model="form.discord_webhook_url" type="url" placeholder="https://discord.com..." />
+          </label>
+        </div>
+      </section>
 
-    <FiltersSection v-model="form" />
-    <TargetsSection v-model="form.targets" @error="errorMsg = $event" />
-    <ProfileSection v-model="form" />
+      <FiltersSection v-model="form" />
+      <ProfileSection v-model="form" />
+    </template>
+
+    <TargetsSection
+      v-else-if="props.mode === 'targets'"
+      v-model="form.targets"
+      @error="errorMsg = $event"
+    />
 
     <div class="save-bar">
       <button type="submit" class="btn-primary save-btn" :disabled="saving">
@@ -195,4 +206,11 @@ async function saveSettings() {
 }
 :deep(.inline-add) { display: flex; gap: 0.5rem; max-width: 680px; }
 :deep(.inline-add input) { margin-top: 0; }
+
+@media (max-width: 768px) {
+  :deep(.work-modes .field-label) {
+    flex: 1 1 100%;
+    width: 100%;
+  }
+}
 </style>
