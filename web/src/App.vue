@@ -278,13 +278,13 @@ const filteredAndSortedJobs = computed(() => {
                 :key="job.id"
                 :class="`row-${job.status}`"
               >
-                <td>
+                <td data-label="Score">
                   <span :class="['score-pill', job.score >= 90 ? 'high' : 'mid']">
                     {{ job.score ?? '--' }}%
                   </span>
                 </td>
-                <td class="bold">{{ job.company }}</td>
-                <td>
+                <td data-label="Company" class="bold">{{ job.company }}</td>
+                <td data-label="Role">
                   <div class="role-header">
                     <a v-if="job.url" :href="job.url" target="_blank" rel="noopener">{{ job.title }}</a>
                     <span v-else>{{ job.title }}</span>
@@ -298,8 +298,8 @@ const filteredAndSortedJobs = computed(() => {
                   </div>
                   <div class="reason">{{ job.reason }}</div>
                 </td>
-                <td class="nowrap">{{ (job.matched_at || '').slice(0, 10) }}</td>
-                <td>
+                <td data-label="Matched" class="nowrap">{{ (job.matched_at || '').slice(0, 10) }}</td>
+                <td data-label="Status">
                   <select
                     :value="job.status"
                     :disabled="savingId === job.id"
@@ -310,7 +310,7 @@ const filteredAndSortedJobs = computed(() => {
                     </option>
                   </select>
                 </td>
-                <td>
+                <td data-label="Notes">
                   <input
                     v-model="job.notes"
                     type="text"
@@ -321,6 +321,7 @@ const filteredAndSortedJobs = computed(() => {
                   />
                 </td>
               </tr>
+
             </tbody>
           </table>
         </div>
@@ -416,4 +417,55 @@ const filteredAndSortedJobs = computed(() => {
   tr.row-rejected { background-color: #fee2e2; }
   tr.row-applied { background-color: #dcfce7; }
   tr.row-interview { background-color: #dbeafe; }
+
+  @media (max-width: 768px) {
+    .container { padding: 0.85rem; }
+    .login-card { margin: 1.5rem auto; padding: 1.25rem; }
+    input, select, textarea { font-size: 16px; }
+
+    .topbar { flex-direction: column; align-items: flex-start; gap: 0.75rem; }
+    .topbar h1 { font-size: 1.3rem; }
+    .actions { width: 100%; flex-wrap: wrap; }
+    .actions .tab, .actions .btn-secondary { flex: 1 1 auto; text-align: center; padding: 0.5rem 0.65rem; }
+
+    .toolbar-right { width: 100%; flex-wrap: wrap; }
+    .search-input { min-width: 0; width: 100%; flex: 1 1 100%; }
+
+    .table-wrap { background: transparent; box-shadow: none; overflow-x: visible; }
+    table, tbody, tr, td { display: block; width: 100%; box-sizing: border-box; }
+    thead { display: none; }
+
+    tbody tr {
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 8px;
+      padding: 0.75rem;
+      margin-bottom: 0.75rem;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+    }
+    tbody td {
+      border-bottom: none;
+      padding: 0.3rem 0;
+    }
+    tbody td[data-label="Score"],
+    tbody td[data-label="Company"],
+    tbody td[data-label="Matched"] {
+      display: inline-block;
+      width: auto;
+      margin-right: 0.5rem;
+      vertical-align: middle;
+    }
+    tbody td[data-label="Matched"] {
+      font-size: 0.8rem;
+      color: #64748b;
+    }
+    tbody td[data-label="Status"] select,
+    tbody td[data-label="Notes"] .notes-input {
+      width: 100%;
+      min-width: 0;
+      padding: 0.5rem 0.6rem;
+      margin-top: 0.2rem;
+    }
+  }
+
 </style>
