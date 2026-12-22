@@ -199,10 +199,10 @@ const filteredAndSortedJobs = computed(() => {
             Matches
           </button>
           <button
-            :class="['tab', { active: activeView === 'settings' }]"
-            @click="activeView = 'settings'"
+            :class="['tab', { active: activeView === 'targets' }]"
+            @click="activeView = 'targets'"
           >
-            Settings &amp; Targets
+            Targets
           </button>
           <button
             v-if="tenant"
@@ -210,6 +210,12 @@ const filteredAndSortedJobs = computed(() => {
             @click="activeView = 'templates'"
           >
             Templates
+          </button>
+          <button
+            :class="['tab', { active: activeView === 'settings' }]"
+            @click="activeView = 'settings'"
+          >
+            Settings
           </button>
           <button @click="handleLogout" class="btn-secondary">Sign Out</button>
         </div>
@@ -326,8 +332,12 @@ const filteredAndSortedJobs = computed(() => {
           </table>
         </div>
       </template>
-      
-      <SettingsTab v-else-if="activeView === 'settings'" @updated="loadTenantAndJobs" />
+
+      <SettingsTab
+        v-else-if="activeView === 'settings' || activeView === 'targets'"
+        :mode="activeView"
+        @updated="loadTenantAndJobs"
+      />
       
       <TemplatesEditor v-else-if="activeView === 'templates' && tenant" :tenant-id="tenant.id" />
 

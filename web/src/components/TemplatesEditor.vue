@@ -119,10 +119,11 @@ async function saveTemplates() {
     <div class="tpl-header">
       <div>
         <h2>LaTeX PDF Templates</h2>
-        <p class="hint">
-          Required placeholders:
-          <code>%%TAILORED_SUMMARY%%</code> (Resume) &bull;
-          <code>%%COMPANY_NAME%%</code>, <code>%%COVER_LETTER_BODY%%</code> (Cover Letter)
+        <p v-if="activeDoc === 'resume'" class="hint">
+          Required placeholder: <code>%%TAILORED_SUMMARY%%</code>
+        </p>
+        <p v-else class="hint">
+          Required placeholders: <code>%%COMPANY_NAME%%</code>, <code>%%COVER_LETTER_BODY%%</code>
         </p>
       </div>
       <div class="tpl-tabs">
