@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.5.0](https://github.com/yepifantsev/job-search-automated/compare/v0.4.0...v0.5.0) (2026-12-22)
+
+### Features
+
+* **ui:** first changes to set up mobile view ([da2062d](https://github.com/yepifantsev/job-search-automated/commit/da2062da283250695a8c9f7abb84f292bd38f2b2))
+* **ui:** more UI changes to optimise mobile view ([138ca0c](https://github.com/yepifantsev/job-search-automated/commit/138ca0c605504a21d11086f2e24c4321cfdb02ab))
+* **web:** split App into modular views ([fdc75b1](https://github.com/yepifantsev/job-search-automated/commit/fdc75b19e2cd1a36ca8786aa6c8c80c3954e4073))
+
 ## [0.4.0](https://github.com/yepifantsev/job-search-automated/compare/v0.3.0...v0.4.0) (2026-12-21)
 
 ### Features
