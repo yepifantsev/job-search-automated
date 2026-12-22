@@ -4,13 +4,21 @@ export async function fetchLeverJobs(slug, fetchFn = fetch) {
   if (!res.ok) return [];
 
   const data = await res.json();
-  return (Array.isArray(data) ? data : []).map((j) => ({
-    id: `lv-${slug}-${j.id}`,
-    ats: 'lever',
-    title: j.text,
-    company: slug,
-    location: j.location?.name || '',
-    url: j.hostedUrl,
-    description: j.descriptionPlain || ''
-  }));
+  return (Array.isArray(data) ? data : []).map((j) => {
+    const rawLocation = j.categories?.location || j.location?.name || '';
+    const wt =
+      j.workplaceType && j.workplaceType !== 'unspecified' ? String(j.workplaceType).trim() : '';
+    const modeTag = wt && !rawLocation.toLowerCase().includes(wt.toLowerCase()) ? wt : '';
+    const location = [rawLocation, modeTag].filter(Boolean).join(' - ');
+
+    return {
+      id: `lv-${slug}-${j.id}`,
+      ats: 'lever',
+      title: j.text,
+      company: slug,
+      location,
+      url: j.hostedUrl,
+      description: j.descriptionPlain || '',
+    };
+  });
 }

@@ -7,11 +7,12 @@ export async function fetchAshbyJobs(slug, fetchFn = fetch) {
   return (data.jobs || []).map((j) => {
     const rawLocation =
       typeof j.location === 'string' ? j.location : j.location?.name || '';
-    const modeTag = j.isRemote
-      ? 'Remote'
-      : j.workplaceType && !rawLocation.toLowerCase().includes(j.workplaceType.toLowerCase())
+    const modeTag =
+      j.workplaceType && !rawLocation.toLowerCase().includes(j.workplaceType.toLowerCase())
         ? j.workplaceType
-        : '';
+        : j.isRemote && !/\bremote\b/i.test(rawLocation)
+          ? 'Remote'
+          : '';
     const location = [rawLocation, modeTag].filter(Boolean).join(' - ');
 
     return {

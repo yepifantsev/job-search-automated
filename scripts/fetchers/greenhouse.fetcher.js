@@ -4,13 +4,26 @@ export async function fetchGreenhouseJobs(slug, fetchFn = fetch) {
   if (!res.ok) return [];
 
   const data = await res.json();
-  return (data.jobs || []).map((j) => ({
-    id: `gh-${slug}-${j.id}`,
-    ats: 'greenhouse',
-    title: j.title,
-    company: slug,
-    location: j.location?.name || '',
-    url: j.absolute_url,
-    description: j.content || ''
-  }));
+  return (data.jobs || []).map((j) => {
+    const rawLocation = j.location?.name || '';
+    const workplaceMeta = (j.metadata || []).find((m) =>
+      /workplace|location\s*type|remote/i.test(m.name || '')
+    )?.value;
+    const metaStr = Array.isArray(workplaceMeta)
+      ? workplaceMeta.join(', ')
+      : String(workplaceMeta || '').trim();
+    const modeTag =
+      metaStr && !rawLocation.toLowerCase().includes(metaStr.toLowerCase()) ? metaStr : '';
+    const location = [rawLocation, modeTag].filter(Boolean).join(' - ');
+
+    return {
+      id: `gh-${slug}-${j.id}`,
+      ats: 'greenhouse',
+      title: j.title,
+      company: slug,
+      location,
+      url: j.absolute_url,
+      description: j.content || '',
+    };
+  });
 }
