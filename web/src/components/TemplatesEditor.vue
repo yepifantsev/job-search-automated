@@ -119,10 +119,11 @@ async function saveTemplates() {
     <div class="tpl-header">
       <div>
         <h2>LaTeX PDF Templates</h2>
-        <p class="hint">
-          Required placeholders:
-          <code>%%TAILORED_SUMMARY%%</code> (Resume) &bull;
-          <code>%%COMPANY_NAME%%</code>, <code>%%COVER_LETTER_BODY%%</code> (Cover Letter)
+        <p v-if="activeDoc === 'resume'" class="hint">
+          Required placeholder: <code>%%TAILORED_SUMMARY%%</code>
+        </p>
+        <p v-else class="hint">
+          Required placeholders: <code>%%COMPANY_NAME%%</code>, <code>%%COVER_LETTER_BODY%%</code>
         </p>
       </div>
       <div class="tpl-tabs">
@@ -244,4 +245,16 @@ async function saveTemplates() {
 .alert.error { background: #fee2e2; color: #991b1b; }
 .alert.success { background: #dcfce7; color: #166534; }
 .muted { color: #64748b; font-size: 0.9rem; }
+
+@media (max-width: 768px) {
+  .card { padding: 1rem; }
+  .tpl-tabs { width: 100%; }
+  .tpl-tabs .tab { flex: 1; text-align: center; padding: 0.5rem; }
+  .code-editor { font-size: 14px; rows: 14; min-height: 280px; }
+  .tpl-actions { flex-direction: column; align-items: stretch; }
+  .left-actions { width: 100%; }
+  .left-actions button { flex: 1; }
+  .save-btn { width: 100%; }
+}
+
 </style>

@@ -102,7 +102,7 @@ function addWorkdayTarget() {
       <div class="inline-add" style="align-items: center; margin-top: 0.45rem">
         <label class="checkbox-pill">
           <input v-model="hnEnabled" type="checkbox" />
-          Enable HN Who is Hiring
+          Enable HN
         </label>
         <input
           v-if="hnEnabled"
