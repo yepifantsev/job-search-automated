@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.7.0](https://github.com/yepifantsev/job-search-automated/compare/v0.6.0...v0.7.0) (2026-12-23)
+
+### Features
+
+* add salary range extraction, Pay column, and non-US remote region filter ([7d1b023](https://github.com/yepifantsev/job-search-automated/commit/7d1b023cd55887ae918c5b3a458bd7946f3086bd))
+
+### Bug Fixes
+
+* update logic to exclude other countries for now ([bd5ab56](https://github.com/yepifantsev/job-search-automated/commit/bd5ab5619a3266344ec3099a3bb564732287c187))
+
 ## [0.6.0](https://github.com/yepifantsev/job-search-automated/compare/v0.5.0...v0.6.0) (2026-12-23)
 
 ### Features
