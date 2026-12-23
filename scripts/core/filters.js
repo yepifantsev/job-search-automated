@@ -65,6 +65,9 @@ export function normalizeLocation(text) {
     .trim();
 }
 
+const NON_US_REGION_REGEX =
+  /\b(india|emea|europe|eu|uk|united kingdom|england|canada|apac|latam|australia|brazil|germany|france|spain|singapore|japan|philippines|poland|romania|ukraine|argentina|mexico)\b/i;
+
 function matchesLocationAndMode(job, user) {
   const allowedLocations = (user.allowedLocations || []).map(normalizeLocation).filter(Boolean);
   const workModes = (user.workModes || []).map((m) => m.toLowerCase().trim());
@@ -78,7 +81,12 @@ function matchesLocationAndMode(job, user) {
   const explicitlyOfficeBound = /\b(hybrid|on[\s-]?site|(?:not|non)[\s-]?remote)\b/.test(combined);
   const isRemoteJob = !explicitlyOfficeBound && /\bremote\b/.test(combined);
 
-  if (isRemoteJob && workModes.includes('remote')) {
+  const regionMatch = combined.match(NON_US_REGION_REGEX);
+  const isRestrictedNonUsRegion =
+    Boolean(regionMatch) &&
+    !allowedLocations.some((loc) => loc.includes(regionMatch[1].toLowerCase()));
+
+  if (isRemoteJob && workModes.includes('remote') && !isRestrictedNonUsRegion) {
     return true;
   }
 
@@ -93,6 +101,7 @@ function matchesLocationAndMode(job, user) {
   }
 
   if (!normalizedLoc) {
+    if (isRestrictedNonUsRegion) return false;
     if (workModes.length === 1 && workModes[0] === 'remote') {
       return /\bremote\b/i.test(job.description || '') && !explicitlyOfficeBound;
     }
@@ -152,3 +161,27 @@ export function stripJobBoilerplate(description) {
   return text.slice(0, cutoff).trim();
 }
 
+export function extractSalaryRange(job) {
+  if (job?.salary && String(job.salary).trim()) {
+    return String(job.salary).trim().slice(0, 40);
+  }
+
+  const text = String(job?.description || '');
+  // Matches formats like "$180k–$220k", "$180,000 - $220,000", "$150K-$190K"
+  const rangeMatch = text.match(
+    /\$\s*(\d{2,3}(?:,\d{3}|\.\d+)?\s*[kK]?)\s*(?:-|–|—|to)\s*\$?\s*(\d{2,3}(?:,\d{3}|\.\d+)?\s*[kK]?)/
+  );
+  if (rangeMatch) {
+    const normalizeAmt = (raw) => {
+      const cleaned = raw.replace(/\s+/g, '');
+      const num = Number(cleaned.replace(/,/g, '').replace(/k$/i, ''));
+      if (!/k$/i.test(cleaned) && num >= 10000) {
+        return `${Math.round(num / 1000)}k`;
+      }
+      return cleaned.toLowerCase();
+    };
+    return `$${normalizeAmt(rangeMatch[1])}–$${normalizeAmt(rangeMatch[2])}`;
+  }
+
+  return null;
+}

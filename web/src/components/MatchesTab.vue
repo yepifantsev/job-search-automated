@@ -135,6 +135,9 @@ const filteredAndSortedJobs = computed(() => {
             <th @click="toggleSort('score')" class="sortable">
               Score {{ sortBy === 'score' ? (sortDir === 'asc' ? '▲' : '▼') : '' }}
             </th>
+            <th @click="toggleSort('salary')" class="sortable">
+              Pay {{ sortBy === 'salary' ? (sortDir === 'asc' ? '▲' : '▼') : '' }}
+            </th>
             <th @click="toggleSort('company')" class="sortable">
               Company {{ sortBy === 'company' ? (sortDir === 'asc' ? '▲' : '▼') : '' }}
             </th>
@@ -152,7 +155,7 @@ const filteredAndSortedJobs = computed(() => {
         </thead>
         <tbody>
           <tr v-if="filteredAndSortedJobs.length === 0">
-            <td colspan="6" class="empty">No job matches found for the current filter.</td>
+            <td colspan="7" class="empty">No job matches found for the current filter.</td>
           </tr>
           <tr
             v-for="job in filteredAndSortedJobs"
@@ -163,6 +166,9 @@ const filteredAndSortedJobs = computed(() => {
               <span :class="['score-pill', job.score >= 90 ? 'high' : 'mid']">
                 {{ job.score ?? '--' }}%
               </span>
+            </td>
+            <td data-label="Pay" class="nowrap pay-cell">
+              {{ job.salary || 'N/A' }}
             </td>
             <td data-label="Company" class="bold">{{ job.company }}</td>
             <td data-label="Role">
@@ -241,9 +247,18 @@ th.sortable { cursor: pointer; user-select: none; white-space: nowrap; backgroun
 .bold { font-weight: 600; }
 .reason { font-size: 0.8rem; color: #64748b; margin-top: 0.25rem; }
 .nowrap { white-space: nowrap; }
-.notes-input { width: 100%; min-width: 150px; padding: 0.35rem 0.5rem; border: 1px solid #cbd5e1; border-radius: 4px; }
+.notes-input {
+  width: 100%;
+  max-width: 180px;
+  min-width: 110px;
+  box-sizing: border-box;
+  padding: 0.35rem 0.5rem;
+  border: 1px solid #cbd5e1;
+  border-radius: 4px;
+}
 .empty { text-align: center; color: #64748b; padding: 2rem; }
 .qa-btn{ font-size: 0.72rem; padding: 0.12rem 0.5rem; border: 1px solid #cbd5e1; border-radius: 999px; background: #fff; cursor: pointer; }
+.pay-cell { font-size: 0.85rem; color: #334155; font-weight: 500; }
 
 tr.row-matched { background-color: transparent; }
 tr.row-skipped { background-color: #f1f5f9; color: #64748b; }
@@ -274,6 +289,7 @@ tr.row-interview { background-color: #dbeafe; }
 
   tbody td { border-bottom: none; padding: 0.3rem 0; }
   tbody td[data-label="Score"],
+  tbody td[data-label="Pay"],
   tbody td[data-label="Company"],
   tbody td[data-label="Matched"] {
     display: inline-block;
@@ -284,6 +300,7 @@ tr.row-interview { background-color: #dbeafe; }
   tbody td[data-label="Matched"] { font-size: 0.8rem; color: #64748b; }
   tbody td[data-label="Status"] select,
   tbody td[data-label="Notes"] .notes-input {
+    max-width: none;
     width: 100%;
     min-width: 0;
     padding: 0.5rem 0.6rem;
