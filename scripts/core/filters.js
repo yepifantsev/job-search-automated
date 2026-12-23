@@ -161,3 +161,27 @@ export function stripJobBoilerplate(description) {
   return text.slice(0, cutoff).trim();
 }
 
+export function extractSalaryRange(job) {
+  if (job?.salary && String(job.salary).trim()) {
+    return String(job.salary).trim().slice(0, 40);
+  }
+
+  const text = String(job?.description || '');
+  // Matches formats like "$180k–$220k", "$180,000 - $220,000", "$150K-$190K"
+  const rangeMatch = text.match(
+    /\$\s*(\d{2,3}(?:,\d{3}|\.\d+)?\s*[kK]?)\s*(?:-|–|—|to)\s*\$?\s*(\d{2,3}(?:,\d{3}|\.\d+)?\s*[kK]?)/
+  );
+  if (rangeMatch) {
+    const normalizeAmt = (raw) => {
+      const cleaned = raw.replace(/\s+/g, '');
+      const num = Number(cleaned.replace(/,/g, '').replace(/k$/i, ''));
+      if (!/k$/i.test(cleaned) && num >= 10000) {
+        return `${Math.round(num / 1000)}k`;
+      }
+      return cleaned.toLowerCase();
+    };
+    return `$${normalizeAmt(rangeMatch[1])}–$${normalizeAmt(rangeMatch[2])}`;
+  }
+
+  return null;
+}

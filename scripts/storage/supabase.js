@@ -115,6 +115,7 @@ export function createSupabaseStorage() {
         title: record.title || '',
         url: record.url || null,
         score: record.score ?? null,
+        salary: record.salary ?? null,
         reason: record.reason || null,
         status: record.status || 'seen',
         matched_at: record.matchedAt || null,

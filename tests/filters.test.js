@@ -1,6 +1,6 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { shouldEvaluateJob, stripJobBoilerplate } from '../scripts/core/filters.js';
+import { shouldEvaluateJob, stripJobBoilerplate, extractSalaryRange } from '../scripts/core/filters.js';
 
 const mockUser = {
   includeTitleKeywords: ['engineer', 'developer', 'security'],
@@ -220,5 +220,43 @@ describe('shouldEvaluateJob location and work mode filtering', () => {
 
     assert.equal(shouldEvaluateJob(usRemote, baseUser), true);
     assert.equal(shouldEvaluateJob(indianaRemote, baseUser), true);
+  });
+});
+
+describe('extractSalaryRange', () => {
+  it('extracts and normalizes shorthand k ranges like $180k–$220k', () => {
+    const job = {
+      description: 'Base compensation for this role is $180k–$220k plus equity.',
+    };
+    assert.equal(extractSalaryRange(job), '$180k–$220k');
+  });
+
+  it('normalizes full dollar amounts like $180,000 - $220,000 into $180k–$220k', () => {
+    const job = {
+      description: 'Salary range: $180,000 - $220,000 USD depending on experience.',
+    };
+    assert.equal(extractSalaryRange(job), '$180k–$220k');
+  });
+
+  it('handles ranges written with "to" and missing second dollar sign', () => {
+    const job = {
+      description: 'Expected pay is $150K to 190K annually.',
+    };
+    assert.equal(extractSalaryRange(job), '$150k–$190k');
+  });
+
+  it('prefers explicit job.salary field when provided by the fetcher', () => {
+    const job = {
+      salary: '$165k - $195k',
+      description: 'Other text without numbers.',
+    };
+    assert.equal(extractSalaryRange(job), '$165k - $195k');
+  });
+
+  it('returns null when no compensation range is mentioned', () => {
+    const job = {
+      description: 'Competitive salary and full benefits package.',
+    };
+    assert.equal(extractSalaryRange(job), null);
   });
 });

@@ -50,7 +50,7 @@ async function loadTenantAndJobs() {
 
     const { data: jobRows, error: jobsErr } = await supabase
       .from('job_records')
-      .select('id, job_id, source, company, title, url, description, score, reason, status, matched_at, applied_at, notes, docs_generated')
+      .select('id, job_id, source, company, title, url, description, salary, score, reason, status, matched_at, applied_at, notes, docs_generated')
       .neq('status', 'seen')
       .order('matched_at', { ascending: false, nullsFirst: false })
       .limit(500);
