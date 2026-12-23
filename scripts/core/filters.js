@@ -65,6 +65,9 @@ export function normalizeLocation(text) {
     .trim();
 }
 
+const NON_US_REGION_REGEX =
+  /\b(india|emea|europe|eu|uk|united kingdom|england|canada|apac|latam|australia|brazil|germany|france|spain|singapore|japan|philippines|poland|romania|ukraine|argentina|mexico)\b/i;
+
 function matchesLocationAndMode(job, user) {
   const allowedLocations = (user.allowedLocations || []).map(normalizeLocation).filter(Boolean);
   const workModes = (user.workModes || []).map((m) => m.toLowerCase().trim());
@@ -78,7 +81,12 @@ function matchesLocationAndMode(job, user) {
   const explicitlyOfficeBound = /\b(hybrid|on[\s-]?site|(?:not|non)[\s-]?remote)\b/.test(combined);
   const isRemoteJob = !explicitlyOfficeBound && /\bremote\b/.test(combined);
 
-  if (isRemoteJob && workModes.includes('remote')) {
+  const regionMatch = combined.match(NON_US_REGION_REGEX);
+  const isRestrictedNonUsRegion =
+    Boolean(regionMatch) &&
+    !allowedLocations.some((loc) => loc.includes(regionMatch[1].toLowerCase()));
+
+  if (isRemoteJob && workModes.includes('remote') && !isRestrictedNonUsRegion) {
     return true;
   }
 
@@ -93,6 +101,7 @@ function matchesLocationAndMode(job, user) {
   }
 
   if (!normalizedLoc) {
+    if (isRestrictedNonUsRegion) return false;
     if (workModes.length === 1 && workModes[0] === 'remote') {
       return /\bremote\b/i.test(job.description || '') && !explicitlyOfficeBound;
     }

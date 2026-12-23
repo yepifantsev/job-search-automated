@@ -183,4 +183,42 @@ describe('shouldEvaluateJob location and work mode filtering', () => {
 
     assert.equal(shouldEvaluateJob(jacksonvilleHybrid, baseUser), true);
   });
+
+  it('rejects remote roles restricted to non-US regions like India, EMEA, UK, or Canada', () => {
+    const indiaRemote = {
+      title: 'Senior Full Stack Software Engineer (India)',
+      location: 'Remote',
+      description: 'Remote role for candidates based in India.',
+    };
+    const emeaRemote = {
+      title: 'Senior Software Engineer (EMEA)',
+      location: 'Remote - Europe',
+      description: 'Work remotely across EMEA.',
+    };
+    const canadaRemote = {
+      title: 'Full Stack Engineer',
+      location: 'Remote - Canada',
+      description: 'Remote within Canada.',
+    };
+
+    assert.equal(shouldEvaluateJob(indiaRemote, baseUser), false);
+    assert.equal(shouldEvaluateJob(emeaRemote, baseUser), false);
+    assert.equal(shouldEvaluateJob(canadaRemote, baseUser), false);
+  });
+
+  it('allows US remote roles and does not confuse Indiana with India', () => {
+    const usRemote = {
+      title: 'Senior Full Stack Software Engineer (US Remote)',
+      location: 'Remote - United States',
+      description: 'Remote across the US.',
+    };
+    const indianaRemote = {
+      title: 'Senior Software Engineer',
+      location: 'Remote - Indiana, USA',
+      description: 'Remote role in Indiana.',
+    };
+
+    assert.equal(shouldEvaluateJob(usRemote, baseUser), true);
+    assert.equal(shouldEvaluateJob(indianaRemote, baseUser), true);
+  });
 });
