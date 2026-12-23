@@ -41,7 +41,7 @@ function abbreviateRole(title) {
     .replace(/\bDeveloper\b/gi, 'Dev');
 }
 
-function buildJobTag(job) {
+export function buildJobTag(job) {
   const clean = (str, max) =>
     String(str || '')
       .replace(/[^a-zA-Z0-9]+/g, ' ')
