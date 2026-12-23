@@ -119,6 +119,7 @@ export function createSupabaseStorage() {
         status: record.status || 'seen',
         matched_at: record.matchedAt || null,
         docs_generated: Boolean(record.docsGenerated),
+        description: record.description ?? null,
       };
 
       await sbFetch('job_records?on_conflict=tenant_id,job_id', {

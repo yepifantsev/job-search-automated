@@ -2,7 +2,10 @@
 import { ref, computed } from 'vue';
 import { supabase } from '../lib/supabase.js';
 
+import JobQaModal from './JobQaModal.vue';
+
 const props = defineProps({
+  tenantId: { type: String, default: '' },
   jobs: { type: Array, required: true },
   loading: { type: Boolean, default: false },
 });
@@ -16,6 +19,7 @@ const statusFilter = ref('all');
 const searchQuery = ref('');
 const sortBy = ref('matched_at');
 const sortDir = ref('desc');
+const activeQaJob = ref(null);
 
 async function updateStatus(job, newStatus) {
   savingId.value = job.id;
@@ -172,6 +176,9 @@ const filteredAndSortedJobs = computed(() => {
                 >
                   {{ job.docs_generated ? '📄 PDFs' : '⚠️ No PDF' }}
                 </span>
+                <button type="button" class="qa-btn" @click="activeQaJob = job">
+                💬 Q&amp;A
+                </button>
               </div>
               <div class="reason">{{ job.reason }}</div>
             </td>
@@ -202,6 +209,14 @@ const filteredAndSortedJobs = computed(() => {
       </table>
     </div>
   </div>
+
+  <JobQaModal
+    v-if="activeQaJob && tenantId"
+    :job="activeQaJob"
+    :tenant-id="tenantId"
+    @close="activeQaJob = null"
+    />
+
 </template>
 
 <style scoped>
@@ -228,6 +243,7 @@ th.sortable { cursor: pointer; user-select: none; white-space: nowrap; backgroun
 .nowrap { white-space: nowrap; }
 .notes-input { width: 100%; min-width: 150px; padding: 0.35rem 0.5rem; border: 1px solid #cbd5e1; border-radius: 4px; }
 .empty { text-align: center; color: #64748b; padding: 2rem; }
+.qa-btn{ font-size: 0.72rem; padding: 0.12rem 0.5rem; border: 1px solid #cbd5e1; border-radius: 999px; background: #fff; cursor: pointer; }
 
 tr.row-matched { background-color: transparent; }
 tr.row-skipped { background-color: #f1f5f9; color: #64748b; }

@@ -1,5 +1,5 @@
 import { fetchBoardJobs } from './fetchers/index.js';
-import { shouldEvaluateJob } from './core/filters.js';
+import { shouldEvaluateJob, stripJobBoilerplate } from './core/filters.js';
 import { scoreJobWithGemini, sleep } from './core/scorer.js';
 import { sendDiscordAlert } from './outputs/discord.js';
 import { buildApplicationDocs } from './outputs/documents.js';
@@ -109,6 +109,7 @@ async function processJobForTenant(user, job, seenIds, storage, stats) {
       status: isMatch ? 'matched' : 'seen',
       matchedAt: isMatch ? new Date().toISOString() : null,
       docsGenerated: isMatch ? Boolean(docs?.resumePdf && docs?.coverPdf) : null,
+      description: isMatch ? stripJobBoilerplate(job.description || '').slice(0, 12000) : null,
     });
   }
 }

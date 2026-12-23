@@ -78,9 +78,16 @@ function addWorkdayTarget() {
     <div class="tag-section">
       <span class="field-label">WORKDAY Career Portals:</span>
       <div class="chips">
-        <span v-for="(wdSlug, idx) in targets.workday" :key="wdSlug" class="chip">
+        <span
+          v-for="(wdSlug, idx) in targets.workday"
+          :key="wdSlug"
+          class="chip"
+          :title="formatWorkdayDisplay(wdSlug).query"
+        >
           <strong>{{ formatWorkdayDisplay(wdSlug).tenant.toUpperCase() }}</strong>
-          &nbsp;({{ formatWorkdayDisplay(wdSlug).query }})
+          <span v-if="wdSlug.split('|')[3]?.trim()">
+            &nbsp;({{ wdSlug.split('|')[3].trim() }})
+          </span>
           <button type="button" @click="removeBoardSlug('workday', idx)">×</button>
         </span>
       </div>
