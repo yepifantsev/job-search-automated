@@ -1,5 +1,16 @@
 # Changelog
 
+## [0.6.0](https://github.com/yepifantsev/job-search-automated/compare/v0.5.0...v0.6.0) (2026-12-23)
+
+### Features
+
+* add application Q&A assistant, job description storage, and compact PDF names ([3f9c0b0](https://github.com/yepifantsev/job-search-automated/commit/3f9c0b01aed7b9993c9fbb6287f1e54fe7b50e10))
+
+### Bug Fixes
+
+* clean repetitive role titles in Workday ([e767f9c](https://github.com/yepifantsev/job-search-automated/commit/e767f9c890253abbb626be874b8296de9429311c))
+* **fetchers,filters:** non-remote non-local posts titled as remote were slipping through; fixed (Ashby, Lever, Greenhouse) ([2ac364c](https://github.com/yepifantsev/job-search-automated/commit/2ac364ca02de7b749c8c12d467083d88bed1ca8f))
+
 ## [0.5.0](https://github.com/yepifantsev/job-search-automated/compare/v0.4.0...v0.5.0) (2026-12-22)
 
 ### Features
