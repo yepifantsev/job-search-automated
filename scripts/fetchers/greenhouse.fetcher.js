@@ -15,6 +15,12 @@ export async function fetchGreenhouseJobs(slug, fetchFn = fetch) {
     const modeTag =
       metaStr && !rawLocation.toLowerCase().includes(metaStr.toLowerCase()) ? metaStr : '';
     const location = [rawLocation, modeTag].filter(Boolean).join(' - ');
+    const salaryMeta = (j.metadata || []).find((m) =>
+      /salary|compensation|pay\s*range/i.test(m.name || '')
+    )?.value;
+    const salary = Array.isArray(salaryMeta)
+      ? salaryMeta.join(' - ')
+      : String(salaryMeta || '').trim();
 
     return {
       id: `gh-${slug}-${j.id}`,
@@ -24,6 +30,7 @@ export async function fetchGreenhouseJobs(slug, fetchFn = fetch) {
       location,
       url: j.absolute_url,
       description: j.content || '',
+      salary,
     };
   });
 }

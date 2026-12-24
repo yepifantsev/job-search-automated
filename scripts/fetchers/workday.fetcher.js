@@ -240,13 +240,15 @@ export async function fetchWorkdayJobs(slug, fetchFn = fetch, options = {}) {
   return results;
 }
 
-function sendWorkdayRequest(url, reqOptions = {}, fetchFn = fetch) {
-  const proxyUrl = fetchFn === fetch ? process.env.WORKDAY_PROXY_URL : '';
-  const proxySecret = process.env.WORKDAY_PROXY_SECRET || '';
+export function sendWorkdayRequest(url, reqOptions = {}, fetchFn = fetch) {
+  const rawProxy = fetchFn === fetch ? String(process.env.WORKDAY_PROXY_URL || '').trim() : '';
+  const proxySecret = String(process.env.WORKDAY_PROXY_SECRET || '').trim();
 
-  if (!proxyUrl) {
+  if (!rawProxy) {
     return fetchFn(url, reqOptions);
   }
+
+  const proxyUrl = /^https?:\/\//i.test(rawProxy) ? rawProxy : `https://${rawProxy}`;
 
   return fetchFn(proxyUrl, {
     ...reqOptions,

@@ -23,6 +23,21 @@ export async function fetchAshbyJobs(slug, fetchFn = fetch) {
       location,
       url: j.jobUrl,
       description: j.descriptionPlain || '',
+      salary: extractAshbySalary(j),
     };
   });
+}
+
+function extractAshbySalary(job) {
+  if (job.compensation?.compensationTierSummary) {
+    return String(job.compensation.compensationTierSummary).trim();
+  }
+  const comp = (job.compensation?.summaryComponents || []).find(
+    (c) => c.minValue && c.maxValue && (c.currencyCode === 'USD' || !c.currencyCode)
+  );
+  if (comp) {
+    const fmt = (v) => (v >= 10000 ? `$${Math.round(v / 1000)}k` : `$${v}`);
+    return `${fmt(comp.minValue)}–${fmt(comp.maxValue)}`;
+  }
+  return '';
 }

@@ -1,6 +1,6 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { fetchWorkdayJobs } from '../scripts/fetchers/workday.fetcher.js';
+import { fetchWorkdayJobs, sendWorkdayRequest } from '../scripts/fetchers/workday.fetcher.js';
 
 describe('fetchWorkdayJobs', () => {
   it('fetches Workday postings and hydrates job descriptions', async () => {
@@ -72,4 +72,47 @@ describe('fetchWorkdayJobs', () => {
     assert.equal(capturedBody.searchText, 'product owner');
   });
 
+});
+
+describe('sendWorkdayRequest', () => {
+  it('prepends https:// when WORKDAY_PROXY_URL lacks protocol and forwards target headers', async () => {
+    const origUrl = process.env.WORKDAY_PROXY_URL;
+    const origSecret = process.env.WORKDAY_PROXY_SECRET;
+    process.env.WORKDAY_PROXY_URL = '  workday-proxy.example.workers.dev  ';
+    process.env.WORKDAY_PROXY_SECRET = 'secret-123';
+
+    try {
+      const captured = [];
+      const fakeFetch = async (url, opts) => {
+        captured.push({ url, opts });
+        return { ok: true, json: async () => ({}) };
+      };
+
+      // sendWorkdayRequest activates proxy routing only when fetchFn === fetch
+      const origGlobalFetch = globalThis.fetch;
+      globalThis.fetch = fakeFetch;
+      try {
+        await sendWorkdayRequest('https://myworkdayjobs.com', {
+          method: 'POST',
+          headers: { Accept: 'application/json' },
+        });
+      } finally {
+        globalThis.fetch = origGlobalFetch;
+      }
+
+      assert.equal(captured.length, 1);
+      const expectedProxy = `https://${['workday-proxy', 'example', 'workers', 'dev'].join('.')}`;
+      assert.equal(captured[0].url, expectedProxy);
+      assert.equal(
+        captured[0].opts.headers['x-target-url'],
+        'https://myworkdayjobs.com'
+      );
+      assert.equal(captured[0].opts.headers['x-proxy-secret'], 'secret-123');
+    } finally {
+      if (origUrl === undefined) delete process.env.WORKDAY_PROXY_URL;
+      else process.env.WORKDAY_PROXY_URL = origUrl;
+      if (origSecret === undefined) delete process.env.WORKDAY_PROXY_SECRET;
+      else process.env.WORKDAY_PROXY_SECRET = origSecret;
+    }
+  });
 });

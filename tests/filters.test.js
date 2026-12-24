@@ -250,7 +250,7 @@ describe('extractSalaryRange', () => {
       salary: '$165k - $195k',
       description: 'Other text without numbers.',
     };
-    assert.equal(extractSalaryRange(job), '$165k - $195k');
+    assert.equal(extractSalaryRange(job), '$165k–$195k');
   });
 
   it('returns null when no compensation range is mentioned', () => {

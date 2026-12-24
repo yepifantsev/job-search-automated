@@ -27,7 +27,8 @@ describe('fetchBoardJobs', () => {
       company: 'stripe',
       location: '',
       url: 'https://example.com',
-      description: 'IAM role'
+      description: 'IAM role',
+      salary: '',
     });
   });
 
