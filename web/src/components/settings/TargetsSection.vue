@@ -5,8 +5,8 @@ import { buildWorkdaySlug, formatWorkdayDisplay } from '../../lib/targets.js';
 const targets = defineModel({ type: Object, required: true });
 const emit = defineEmits(['error']);
 
-const STANDARD_ATS = ['greenhouse', 'lever', 'ashby', 'himalayas', 'remotive'];
-const newSlugs = ref({ greenhouse: '', lever: '', ashby: '', himalayas: '', remotive: '' });
+const STANDARD_ATS = ['greenhouse', 'lever', 'ashby', 'bamboohr', 'teamtailor', 'himalayas', 'remotive'];
+const newSlugs = ref({ greenhouse: '', lever: '', ashby: '', bamboohr: '', teamtailor: '', himalayas: '', remotive: '' });
 const workdayUrlInput = ref('');
 const workdayQueryInput = ref('');
 

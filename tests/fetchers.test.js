@@ -6,6 +6,8 @@ import { fetchHnJobs } from '../scripts/fetchers/hn.fetcher.js';
 import { fetchAshbyJobs } from '../scripts/fetchers/ashby.fetcher.js';
 import { fetchLeverJobs } from '../scripts/fetchers/lever.fetcher.js';
 import { fetchGreenhouseJobs } from '../scripts/fetchers/greenhouse.fetcher.js';
+import { fetchBambooHrJobs } from '../scripts/fetchers/bamboohr.fetcher.js';
+import { fetchTeamtailorJobs } from '../scripts/fetchers/teamtailor.fetcher.js';
 
 describe('fetchBoardJobs', () => {
   it('normalizes Greenhouse job payloads', async () => {
@@ -25,7 +27,8 @@ describe('fetchBoardJobs', () => {
       company: 'stripe',
       location: '',
       url: 'https://example.com',
-      description: 'IAM role'
+      description: 'IAM role',
+      salary: '',
     });
   });
 
@@ -367,5 +370,86 @@ describe('fetchGreenhouseJobs', () => {
 
     const jobs = await fetchGreenhouseJobs('example', mockFetch);
     assert.equal(jobs[0].location, 'San Francisco, CA - Hybrid');
+  });
+});
+
+describe('fetchBambooHrJobs', () => {
+  it('fetches job listings, formats location/remote tags, and skips detail requests for seenIds', async () => {
+    const calledUrls = [];
+    const mockFetch = async (url) => {
+      calledUrls.push(url);
+      if (url.endsWith('/careers/list')) {
+        return {
+          ok: true,
+          json: async () => ({
+            result: [
+              {
+                id: '10',
+                jobOpeningName: 'Senior Full Stack Engineer',
+                location: { city: 'Jacksonville', state: 'FL' },
+                isRemote: true,
+              },
+              {
+                id: '11',
+                jobOpeningName: 'Backend Engineer',
+                location: { city: 'Jacksonville', state: 'FL' },
+                isRemote: false,
+              },
+            ],
+          }),
+        };
+      }
+      if (url.endsWith('/careers/10/detail')) {
+        return {
+          ok: true,
+          json: async () => ({
+            result: { jobOpening: { description: '<p>Build Node.js &amp; Vue apps.</p>' } },
+          }),
+        };
+      }
+      return { ok: false, status: 404 };
+    };
+
+    const seenIds = new Set(['bhr-mosai-11']);
+    const jobs = await fetchBambooHrJobs('mosai', mockFetch, { seenIds });
+
+    assert.equal(jobs.length, 2);
+    assert.equal(jobs[0].id, 'bhr-mosai-10');
+    assert.equal(jobs[0].location, 'Jacksonville, FL - Remote');
+    assert.equal(jobs[0].description, 'Build Node.js & Vue apps.');
+    assert.equal(jobs[1].id, 'bhr-mosai-11');
+    assert.equal(jobs[1].description, '');
+    assert.equal(calledUrls.some((u) => u.endsWith('/careers/11/detail')), false);
+  });
+});
+
+describe('fetchTeamtailorJobs', () => {
+  it('parses RSS items, location tags, and remoteStatus', async () => {
+    const sampleRss = `<?xml version="1.0" encoding="UTF-8"?>
+      <rss version="2.0">
+        <channel>
+          <item>
+            <title>Full Stack Developer</title>
+            <link>https://teamtailor.com</link>
+            <guid>4501</guid>
+            <description><![CDATA[<p>TypeScript and cloud engineering role.</p>]]></description>
+            <location>Jacksonville</location>
+            <remoteStatus>fully</remoteStatus>
+          </item>
+        </channel>
+      </rss>`;
+
+    const mockFetch = async () => ({
+      ok: true,
+      text: async () => sampleRss,
+    });
+
+    const jobs = await fetchTeamtailorJobs('medius', mockFetch);
+
+    assert.equal(jobs.length, 1);
+    assert.equal(jobs[0].id, 'tt-medius-4501');
+    assert.equal(jobs[0].title, 'Full Stack Developer');
+    assert.equal(jobs[0].location, 'Jacksonville - Remote');
+    assert.equal(jobs[0].description, 'TypeScript and cloud engineering role.');
   });
 });

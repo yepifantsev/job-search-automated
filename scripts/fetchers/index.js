@@ -5,6 +5,8 @@ import { fetchHimalayasJobs } from './himalayas.fetcher.js';
 import { fetchRemotiveJobs } from './remotive.fetcher.js';
 import { fetchWorkdayJobs } from './workday.fetcher.js';
 import { fetchHnJobs } from './hn.fetcher.js';
+import { fetchBambooHrJobs } from './bamboohr.fetcher.js';
+import { fetchTeamtailorJobs } from './teamtailor.fetcher.js';
 
 const FETCHERS = {
   greenhouse: fetchGreenhouseJobs,
@@ -14,6 +16,8 @@ const FETCHERS = {
   remotive: fetchRemotiveJobs,
   workday: fetchWorkdayJobs,
   hn: fetchHnJobs,
+  bamboohr: fetchBambooHrJobs,
+  teamtailor: fetchTeamtailorJobs,
 };
 
 export async function fetchBoardJobs(ats, slug, fetchFn = fetch, options = {}) {

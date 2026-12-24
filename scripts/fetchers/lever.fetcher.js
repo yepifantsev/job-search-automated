@@ -10,6 +10,11 @@ export async function fetchLeverJobs(slug, fetchFn = fetch) {
       j.workplaceType && j.workplaceType !== 'unspecified' ? String(j.workplaceType).trim() : '';
     const modeTag = wt && !rawLocation.toLowerCase().includes(wt.toLowerCase()) ? wt : '';
     const location = [rawLocation, modeTag].filter(Boolean).join(' - ');
+    const salary =
+      j.salaryDescriptionPlain ||
+      (j.salaryRange?.min && j.salaryRange?.max
+        ? `$${j.salaryRange.min} - $${j.salaryRange.max}`
+        : '');
 
     return {
       id: `lv-${slug}-${j.id}`,
@@ -19,6 +24,7 @@ export async function fetchLeverJobs(slug, fetchFn = fetch) {
       location,
       url: j.hostedUrl,
       description: j.descriptionPlain || '',
+      salary,
     };
   });
 }

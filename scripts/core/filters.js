@@ -162,13 +162,8 @@ export function stripJobBoilerplate(description) {
 }
 
 export function extractSalaryRange(job) {
-  if (job?.salary && String(job.salary).trim()) {
-    return String(job.salary).trim().slice(0, 40);
-  }
-
-  const text = String(job?.description || '');
-  // Matches formats like "$180k–$220k", "$180,000 - $220,000", "$150K-$190K"
-  const rangeMatch = text.match(
+  const sources = [job?.salary, job?.description].filter(Boolean).join('\n');
+  const rangeMatch = sources.match(
     /\$\s*(\d{2,3}(?:,\d{3}|\.\d+)?\s*[kK]?)\s*(?:-|–|—|to)\s*\$?\s*(\d{2,3}(?:,\d{3}|\.\d+)?\s*[kK]?)/
   );
   if (rangeMatch) {
@@ -183,5 +178,5 @@ export function extractSalaryRange(job) {
     return `$${normalizeAmt(rangeMatch[1])}–$${normalizeAmt(rangeMatch[2])}`;
   }
 
-  return null;
+  return job?.salary ? String(job.salary).trim().slice(0, 40) : null;
 }
