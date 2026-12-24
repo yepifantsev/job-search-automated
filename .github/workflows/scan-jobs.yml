@@ -47,6 +47,8 @@ jobs:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          WORKDAY_PROXY_URL: ${{ secrets.WORKDAY_PROXY_URL }}
+          WORKDAY_PROXY_SECRET: ${{ secrets.WORKDAY_PROXY_SECRET }}
           TEST_DISCORD: ${{ inputs.test_discord || 'false' }}
           TEST_DOCS: ${{ inputs.test_docs || 'false' }}
           SEED_ONLY: ${{ inputs.seed_only || 'false' }}

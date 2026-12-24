@@ -61,7 +61,7 @@ async function initWorkdaySession(origin, site, { fetchFn = fetch, minGapMs = DE
   const { host } = new URL(origin);
   await throttleHost(host, minGapMs);
 
-  const res = await fetchFn(`${origin}/${site}`, {
+  const res = await sendWorkdayRequest(`${origin}/${site}`, {
     method: 'GET',
     headers: {
       Accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
@@ -71,7 +71,7 @@ async function initWorkdaySession(origin, site, { fetchFn = fetch, minGapMs = DE
       'Sec-Fetch-Site': 'none',
       'User-Agent': USER_AGENT,
     },
-  });
+  }, fetchFn);
 
   const setCookies =
     typeof res.headers?.getSetCookie === 'function'
@@ -120,7 +120,7 @@ async function fetchWorkdayJson(
 
     await throttleHost(host, minGapMs);
 
-    const res = await fetchFn(url, buildReqOptions(session));
+    const res = await sendWorkdayRequest(url, buildReqOptions(session), fetchFn);
     if (res.ok) return res.json();
 
     const retryable = res.status === 429 || res.status === 503;
@@ -238,4 +238,22 @@ export async function fetchWorkdayJobs(slug, fetchFn = fetch, options = {}) {
   }
 
   return results;
+}
+
+function sendWorkdayRequest(url, reqOptions = {}, fetchFn = fetch) {
+  const proxyUrl = fetchFn === fetch ? process.env.WORKDAY_PROXY_URL : '';
+  const proxySecret = process.env.WORKDAY_PROXY_SECRET || '';
+
+  if (!proxyUrl) {
+    return fetchFn(url, reqOptions);
+  }
+
+  return fetchFn(proxyUrl, {
+    ...reqOptions,
+    headers: {
+      ...(reqOptions.headers || {}),
+      'x-target-url': url,
+      'x-proxy-secret': proxySecret,
+    },
+  });
 }
