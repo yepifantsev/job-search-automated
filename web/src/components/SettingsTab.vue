@@ -72,6 +72,8 @@ async function loadSettings() {
         himalayas: [...(rawTargets.himalayas || [])],
         remotive: [...(rawTargets.remotive || [])],
         hn: [...(rawTargets.hn || [])],
+        bamboohr: [...(rawTargets.bamboohr || [])],
+        teamtailor: [...(rawTargets.teamtailor || [])],
       },
       include_title_keywords: [...(data.include_title_keywords || [])],
       exclude_title_keywords: [...(data.exclude_title_keywords || [])],
