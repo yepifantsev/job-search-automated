@@ -60,6 +60,34 @@ async function handleIngestUrl() {
   }
 }
 
+const buildingDocIds = ref(new Set());
+const queuedDocIds = ref(new Set());
+
+async function triggerBuildDocs(job) {
+  if (!props.tenantId || !job.job_id) return;
+
+  buildingDocIds.value.add(job.id);
+  ingestError.value = '';
+
+  try {
+    const { data, error } = await supabase.functions.invoke('trigger-build-docs', {
+      body: { tenantId: props.tenantId, jobId: job.job_id },
+    });
+
+    if (error) {
+      const detail = await error.context?.json?.().catch(() => null);
+      throw new Error(detail?.error || error.message || 'Failed to queue PDF build');
+    }
+    if (data?.error) throw new Error(data.error);
+
+    queuedDocIds.value.add(job.id);
+  } catch (err) {
+    ingestError.value = err.message || 'Could not trigger PDF build.';
+  } finally {
+    buildingDocIds.value.delete(job.id);
+  }
+}
+
 async function updateStatus(job, newStatus) {
   savingId.value = job.id;
   const appliedAt =
@@ -241,6 +269,21 @@ const filteredAndSortedJobs = computed(() => {
                 >
                   {{ job.docs_generated ? '📄 PDFs' : '⚠️ No PDF' }}
                 </span>
+                <button
+                  v-if="job.docs_generated === false"
+                  type="button"
+                  class="qa-btn"
+                  :disabled="buildingDocIds.has(job.id) || queuedDocIds.has(job.id)"
+                  @click="triggerBuildDocs(job)"
+                >
+                  {{
+                    buildingDocIds.has(job.id)
+                      ? 'Queueing...'
+                      : queuedDocIds.has(job.id)
+                        ? '⏳ Building (~60s)'
+                        : '⚙️ Build PDFs'
+                  }}
+                </button>
                 <button type="button" class="qa-btn" @click="activeQaJob = job">
                 💬 Q&amp;A
                 </button>

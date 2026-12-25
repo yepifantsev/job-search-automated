@@ -1,0 +1,39 @@
+name: Build Single Job PDFs
+
+on:
+  workflow_dispatch:
+    inputs:
+      tenant_id:
+        description: Tenant UUID
+        required: true
+        type: string
+      job_id:
+        description: Job ID in job_records
+        required: true
+        type: string
+
+jobs:
+  build-docs:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Install TeX Live & ExifTool
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends texlive-latex-base texlive-fonts-recommended texlive-latex-extra libimage-exiftool-perl
+
+      - name: Generate Tailored PDFs & Send to Discord
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          TENANT_ID: ${{ inputs.tenant_id }}
+          JOB_ID: ${{ inputs.job_id }}
+        run: node scripts/build-job-docs.js
