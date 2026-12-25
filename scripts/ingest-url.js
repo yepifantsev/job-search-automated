@@ -1,4 +1,6 @@
 import crypto from 'node:crypto';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { extractSalaryRange } from './core/filters.js';
 import { scoreJobWithGemini } from './core/scorer.js';
 import { buildApplicationDocs } from './outputs/documents.js';
@@ -44,7 +46,7 @@ function parseArgs(argv) {
   return { url, userId, forceDocs, noDocs, sendDiscord };
 }
 
-function normalizeUrl(rawUrl) {
+export function normalizeUrl(rawUrl) {
   const parsed = new URL(rawUrl);
   for (const key of [...parsed.searchParams.keys()]) {
     if (TRACKING_PARAMS.has(key.toLowerCase())) {
@@ -66,7 +68,7 @@ function decodeHtmlEntities(str) {
     .replace(/&#x([0-9a-f]+);/gi, (_, hex) => String.fromCharCode(parseInt(hex, 16)));
 }
 
-function htmlToPlainText(html) {
+export function htmlToPlainText(html) {
   return decodeHtmlEntities(
     String(html || '')
       .replace(/<script[\s\S]*?<\/script>/gi, ' ')
@@ -136,7 +138,7 @@ function formatJsonLdLocation(jobLocation, jobLocationType) {
   return [...new Set(parts)].join(' | ') || 'Unknown';
 }
 
-function extractFromJsonLd(html) {
+export function extractFromJsonLd(html) {
   const regex = /<script[^>]+type=["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script>/gi;
   let match;
 
@@ -213,7 +215,7 @@ function findNextDataJob(node) {
   return null;
 }
 
-function extractFromNextData(html) {
+export function extractFromNextData(html) {
   const match = html.match(/<script[^>]+id=["']__NEXT_DATA__["'][^>]*>([\s\S]*?)<\/script>/i);
   if (!match) return null;
 
@@ -417,7 +419,13 @@ async function run() {
   }
 }
 
-run().catch((err) => {
+const isDirectRun =
+  Boolean(process.argv[1]) &&
+  path.resolve(fileURLToPath(import.meta.url)) === path.resolve(process.argv[1]);
+
+if (isDirectRun) {
+  run().catch((err) => {
     console.error('Ingest failed:', err.message);
     process.exitCode = 1;
-});
+  });
+}
