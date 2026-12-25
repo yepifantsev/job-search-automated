@@ -33,7 +33,10 @@ export async function scoreJobWithGemini(job, resumeSummary, options = {}) {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         contents: [{ parts: [{ text: prompt }] }],
-        generationConfig: { responseMimeType: 'application/json' }
+        generationConfig: {
+          responseMimeType: 'application/json',
+          temperature: 0.1,
+        }
       })
     });
 

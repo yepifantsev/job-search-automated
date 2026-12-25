@@ -12,6 +12,7 @@
     "seed-tenant": "node --env-file-if-exists=.env scripts/seed-tenant.js",
     "status": "node --env-file-if-exists=.env scripts/status.js",
     "release": "npx --yes -p release-it -p @release-it/conventional-changelog release-it",
-    "test": "node --test"
+    "test": "node --test",
+    "ingest": "node --env-file=.env scripts/ingest-url.js"
   }
 }
