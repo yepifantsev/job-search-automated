@@ -20,6 +20,73 @@ const searchQuery = ref('');
 const sortBy = ref('matched_at');
 const sortDir = ref('desc');
 const activeQaJob = ref(null);
+const ingestUrl = ref('');
+const ingesting = ref(false);
+const ingestError = ref('');
+const ingestNotice = ref('');
+
+async function handleIngestUrl() {
+  const url = ingestUrl.value.trim();
+  if (!url || !props.tenantId) return;
+
+  ingesting.value = true;
+  ingestError.value = '';
+  ingestNotice.value = '';
+
+  try {
+    const { data, error } = await supabase.functions.invoke('ingest-job-url', {
+      body: { url, tenantId: props.tenantId },
+    });
+
+    if (error) {
+      const detail = await error.context?.json?.().catch(() => null);
+      throw new Error(detail?.error || error.message || 'Failed to ingest URL');
+    }
+    if (data?.error) throw new Error(data.error);
+
+    ingestUrl.value = '';
+
+    if (data?.matched === false && data?.job) {
+      const label = [data.job.title, data.job.company].filter(Boolean).join(' at ');
+      ingestNotice.value = `${label ? `${label}: ` : ''}Scored ${data.job.score}% (below your ${data.minScore}% threshold) — saved as seen.`;
+    } else {
+      statusFilter.value = 'all';
+      emit('refresh');
+    }
+  } catch (err) {
+    ingestError.value = err.message || 'Could not import job URL.';
+  } finally {
+    ingesting.value = false;
+  }
+}
+
+const buildingDocIds = ref(new Set());
+const queuedDocIds = ref(new Set());
+
+async function triggerBuildDocs(job) {
+  if (!props.tenantId || !job.job_id) return;
+
+  buildingDocIds.value.add(job.id);
+  ingestError.value = '';
+
+  try {
+    const { data, error } = await supabase.functions.invoke('trigger-build-docs', {
+      body: { tenantId: props.tenantId, jobId: job.job_id },
+    });
+
+    if (error) {
+      const detail = await error.context?.json?.().catch(() => null);
+      throw new Error(detail?.error || error.message || 'Failed to queue PDF build');
+    }
+    if (data?.error) throw new Error(data.error);
+
+    queuedDocIds.value.add(job.id);
+  } catch (err) {
+    ingestError.value = err.message || 'Could not trigger PDF build.';
+  } finally {
+    buildingDocIds.value.delete(job.id);
+  }
+}
 
 async function updateStatus(job, newStatus) {
   savingId.value = job.id;
@@ -99,6 +166,26 @@ const filteredAndSortedJobs = computed(() => {
 
 <template>
   <div>
+      
+    <form class="ingest-bar" @submit.prevent="handleIngestUrl">
+      <input
+        v-model="ingestUrl"
+        type="url"
+        required
+        placeholder="Paste external job URL (e.g. Rippling, SmartRecruiters, company career page)..."
+        class="ingest-input"
+        :disabled="ingesting || !tenantId"
+      />
+      <button type="submit" class="btn-primary" :disabled="ingesting || !ingestUrl.trim() || !tenantId">
+        {{ ingesting ? 'Scoring...' : '+ Add & Score URL' }}
+      </button>
+    </form>
+    <div v-if="ingestError" class="ingest-error">{{ ingestError }}</div>
+    <div v-if="ingestNotice" class="ingest-notice">
+      <span>{{ ingestNotice }}</span>
+      <button type="button" class="notice-dismiss" @click="ingestNotice = ''" aria-label="Dismiss">✕</button>
+    </div>
+
     <div class="toolbar">
       <div class="tabs">
         <button
@@ -182,6 +269,21 @@ const filteredAndSortedJobs = computed(() => {
                 >
                   {{ job.docs_generated ? '📄 PDFs' : '⚠️ No PDF' }}
                 </span>
+                <button
+                  v-if="job.docs_generated === false"
+                  type="button"
+                  class="qa-btn"
+                  :disabled="buildingDocIds.has(job.id) || queuedDocIds.has(job.id)"
+                  @click="triggerBuildDocs(job)"
+                >
+                  {{
+                    buildingDocIds.has(job.id)
+                      ? 'Queueing...'
+                      : queuedDocIds.has(job.id)
+                        ? '⏳ Building (~60s)'
+                        : '⚙️ Build PDFs'
+                  }}
+                </button>
                 <button type="button" class="qa-btn" @click="activeQaJob = job">
                 💬 Q&amp;A
                 </button>
@@ -226,6 +328,51 @@ const filteredAndSortedJobs = computed(() => {
 </template>
 
 <style scoped>
+.ingest-bar {
+  display: flex;
+  gap: 0.5rem;
+  margin-bottom: 0.85rem;
+}
+.ingest-input {
+  flex: 1;
+  min-width: 0;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid #cbd5e1;
+  border-radius: 6px;
+  font-size: 0.9rem;
+  background: #fff;
+}
+.ingest-error {
+  color: #b91c1c;
+  background: #fee2e2;
+  border: 1px solid #fecaca;
+  padding: 0.45rem 0.75rem;
+  border-radius: 6px;
+  font-size: 0.85rem;
+  margin-bottom: 0.85rem;
+}
+.ingest-notice {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.75rem;
+  color: #92400e;
+  background: #fef3c7;
+  border: 1px solid #fde68a;
+  padding: 0.45rem 0.75rem;
+  border-radius: 6px;
+  font-size: 0.85rem;
+  margin-bottom: 0.85rem;
+}
+.notice-dismiss {
+  background: transparent;
+  border: none;
+  color: inherit;
+  font-weight: 700;
+  cursor: pointer;
+  padding: 0 0.25rem;
+}
+
 .toolbar { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.75rem; margin-bottom: 1rem; }
 .toolbar-right { display: flex; gap: 0.5rem; align-items: center; }
 .tabs { display: flex; flex-wrap: wrap; gap: 0.4rem; }
@@ -267,6 +414,9 @@ tr.row-applied { background-color: #dcfce7; }
 tr.row-interview { background-color: #dbeafe; }
 
 @media (max-width: 768px) {
+  .ingest-bar { flex-direction: column; }
+  .ingest-bar button { width: 100%; }
+
   .toolbar-right { width: 100%; flex-wrap: wrap; }
   .search-input { min-width: 0; width: 100%; flex: 1 1 100%; }
 
